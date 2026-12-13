@@ -72,20 +72,40 @@
   .roomcode{font-size:46px;font-weight:900;letter-spacing:8px;direction:ltr;margin:6px 0;color:#6a5cff}
   .wait-dots::after{content:"";animation:dots 1.2s steps(4) infinite}
   @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-  .pill.me{color:var(--p1)}.pill.opp{color:#e63946}
-  #race .pill{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
   .sym.mine{filter:drop-shadow(0 0 6px #2ecc71) drop-shadow(0 0 2px #2ecc71)}
   .sym.theirs{animation:pop .45s ease;filter:drop-shadow(0 0 6px #e63946) drop-shadow(0 0 2px #e63946)}
   .card.flash-bad{box-shadow:0 0 0 10px #e63946,0 14px 40px rgba(0,0,0,.25)}
-  .bot{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15);white-space:nowrap}
-  .bot:empty{display:none}
-  #race .board{flex-direction:row;padding-top:80px}
-  #race .card::before{content:attr(data-label);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
-    white-space:nowrap;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
-  #race .card.pile{box-shadow:0 7px 0 -1px #e9e4ff,0 7px 0 2px var(--bc),0 14px 0 -1px #e9e4ff,0 14px 0 2px var(--bc),0 22px 40px rgba(0,0,0,.25)}
-  @media (max-aspect-ratio: 1/1){
-    #race .board{flex-direction:column;gap:52px;padding-top:96px}
-    #race .card{--size:min(78vw,34vh,460px)}
+
+  /* ---------- table: two players ---------- */
+  #race{padding:10px}
+  #race .home{position:absolute;top:12px;left:12px;z-index:6}
+  .table{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%}
+  .seat{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+  .seat.opp{flex-direction:row;gap:14px}
+  .who{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);border-radius:999px;
+    padding:5px 8px 5px 16px;box-shadow:0 4px 14px rgba(0,0,0,.15);position:relative}
+  .ava{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:#f1edff;border-radius:50%;flex:none}
+  .who b{display:block;font-size:17px;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who small{display:block;font-size:12px;opacity:.7;white-space:nowrap}
+  .count{font-weight:800;font-size:18px;white-space:nowrap}
+  .seat.me .who{outline:3px solid var(--p1)}
+  .lbl{color:#fff;font-weight:800;font-size:16px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+  #race .card{--size:min(62vw,27vh,440px)}
+  #race .card.small{--size:min(30vw,15vh,260px)}
+  #race .card.view .sym{pointer-events:none;cursor:default}
+  #race .card.empty{background:rgba(255,255,255,.25);border-style:dashed;box-shadow:none}
+  #race .card.pile{box-shadow:0 6px 0 -1px #e9e4ff,0 6px 0 2px var(--bc),0 12px 0 -1px #e9e4ff,0 12px 0 2px var(--bc),0 20px 36px rgba(0,0,0,.25)}
+  .bubble{position:absolute;bottom:calc(100% + 6px);right:10px;background:#fff;color:var(--ink);border-radius:16px;padding:5px 12px;
+    font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.2);opacity:0;transform:translateY(6px) scale(.9);
+    transition:all .2s;pointer-events:none;z-index:7}
+  .bubble::after{content:"";position:absolute;top:100%;right:18px;border:7px solid transparent;border-top-color:#fff}
+  .bubble.show{opacity:1;transform:none}
+  @media (min-aspect-ratio: 1/1){
+    .table{flex-direction:row;gap:3vw}
+    .seat.opp{flex-direction:column}
+    .seat.me{order:1}.seat.mid{order:2}.seat.opp{order:3}
+    #race .card{--size:min(28vw,58vh,420px)}
+    #race .card.small{--size:min(19vw,38vh,300px)}
   }
 
   /* ---------- HUD ---------- */
@@ -152,8 +172,8 @@
       <li>מצאו אותו ולחצו עליו – כל התאמה שווה נקודה.</li>
       <li>טעות? הקלף ננעל לרגע קצר 😬</li>
       <li><b>שחקן יחיד:</b> כמה שיותר התאמות ב-60 שניות. התוצאה נכנסת ללוח המובילים.</li>
-      <li><b>נגד המחשב:</b> לכל אחד ערימה של 12 קלפים ובאמצע קלף אחד. מצאו את הסמל המשותף לקלף שלכם ולקלף שבאמצע – והקלף שלכם עובר לאמצע. מי שמסיים ראשון את הערימה מנצח.</li>
-      <li><b>אונליין:</b> אותו דבר מול חבר או חברה, כל אחד מהמכשיר שלו, עם קוד חדר.</li>
+      <li><b>שני שחקנים:</b> לכל אחד ערימה של 12 קלפים ובאמצע קלף אחד. מצאו את הסמל המשותף לקלף שלכם ולקלף שבאמצע – והקלף שלכם עובר לאמצע. מי שמסיים ראשון את הערימה מנצח.</li>
+      <li>אפשר לשחק אונליין מול חבר או חברה (כל אחד מהמכשיר שלו, עם קוד חדר), או נגד שחקן ממוחשב.</li>
     </ol>
     <form id="nickForm" novalidate>
       <label class="nick" for="nick">בחרו כינוי</label>
@@ -181,7 +201,7 @@
     <h1>דאבל!</h1>
     <p class="hello" id="hello"></p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
-    <button class="btn d" id="openBot">🤖 נגד המחשב<small>מי מסיים ראשון את הערימה?</small></button>
+    <button class="btn d" id="openBot">🤖 נגד שחקן ממוחשב<small>מי מסיים ראשון את הערימה?</small></button>
     <button class="btn e" id="openOnline">🌐 שני שחקנים – אונליין<small>כל אחד מהמכשיר שלו, עם קוד חדר</small></button>
     <button class="btn b" id="openBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
     <div class="best" id="bestLabel"></div>
@@ -207,6 +227,10 @@
       <div class="roomcode" id="roomCode"></div>
       <button class="btn b" id="copyCode">📋 העתקת הקוד</button>
       <p class="wait-dots" style="font-weight:700">ממתינים לשחקן השני</p>
+      <div id="fallback" hidden>
+        <p style="margin:4px 0">אף אחד עוד לא הצטרף. לא רוצים לחכות?</p>
+        <button class="btn d" id="playBotInstead">🤖 לשחק בינתיים נגד שחקן ממוחשב</button>
+      </div>
     </div>
     <div class="err" id="lobbyErr" style="text-align:center"></div>
     <button class="btn c" id="lobbyBack">🏠 חזרה</button>
@@ -215,16 +239,30 @@
 
 <!-- RACE (vs computer / online) -->
 <section id="race" class="screen">
-  <div class="hud">
-    <div class="pill me" id="raceMe"></div>
-    <button class="iconbtn" id="raceHome" title="תפריט">🏠</button>
-    <div class="pill opp" id="raceOpp"></div>
+  <button class="iconbtn home" id="raceHome" title="תפריט">🏠</button>
+  <div class="table">
+    <div class="seat opp">
+      <div class="who">
+        <span class="ava" id="oppAva"></span>
+        <div><b id="oppName"></b><small id="oppTag"></small></div>
+        <span class="count" id="oppCount"></span>
+        <div class="bubble" id="oppBubble"></div>
+      </div>
+      <div class="card c3 small view" id="raceO"></div>
+    </div>
+    <div class="seat mid">
+      <div class="lbl">הקלף באמצע</div>
+      <div class="card c2" id="raceB"></div>
+    </div>
+    <div class="seat me">
+      <div class="who">
+        <span class="ava" id="meAva"></span>
+        <div><b id="meName"></b><small>הקלף העליון שלך</small></div>
+        <span class="count" id="meCount"></span>
+      </div>
+      <div class="card c1" id="raceA"></div>
+    </div>
   </div>
-  <div class="board">
-    <div class="card c1" id="raceA"></div>
-    <div class="card c2" id="raceB"></div>
-  </div>
-  <div class="bot" id="raceInfo"></div>
 </section>
 
 <!-- SOLO -->
@@ -560,34 +598,44 @@
   }
 
   /* ================= Race: pile against pile ================= */
-  // Used by "vs computer" and "online". Each player has a pile of PILE cards
-  // and there is one card in the middle. Find the symbol your top card shares
-  // with the middle card: tap it and your card goes onto the middle. The
-  // first to place all their cards wins.
+  // Used by "vs computer" and "online", on the same two-player table.
+  // Each player has a pile of PILE cards and there is one card in the middle.
+  // Find the symbol your top card shares with the middle card: tap it and
+  // your card goes onto the middle. The first to place all their cards wins.
   const PILE = 12;
-  const race = { kind: null, me: 0, opp: 0, mine: [], center: null, a: null, b: null,
+  const AVATARS = ["🦊","🐼","🐯","🐸","🐵","🦁","🐨","🐰","🐙","🦄","🐧","🐻","🐶","🐱"];
+  const pick = a => a[Math.random() * a.length | 0];
+  function avatarFor(str){
+    let h = 7; for (const ch of str) h = (h * 31 + ch.codePointAt(0)) | 0;
+    return AVATARS[Math.abs(h) % AVATARS.length];
+  }
+  // a = my top card, b = the middle card, o = the opponent's top card
+  const race = { kind: null, me: 0, opp: 0, mine: [], theirs: [], center: null, a: null, b: null, o: null,
                  locked: false, busy: false, running: false, oppName: "" };
-  let lockTimer = null;
+  let lockTimer = null, bubbleTimer = null;
   const left = n => n === 1 ? "קלף אחד" : `${n} קלפים`;
   function raceHud(){
-    // cards left in each pile
-    $("raceMe").textContent = `🃏 ${PILE - race.me} · ${nick}`;
-    $("raceOpp").textContent = `🃏 ${PILE - race.opp} · ${race.oppName}`;
-  }
-  // a = my top card, b = the middle card
-  function raceShow(changed = "both"){
-    race.a = race.mine[race.me]; race.b = race.center; race.busy = false;
-    if (changed !== "center") renderCard($("raceA"), race.a, racePick);
-    if (changed !== "mine") renderCard($("raceB"), race.b, racePick);
-    $("raceA").dataset.label = `הקלף שלך · נשארו ${left(PILE - race.me)}`;
-    $("raceB").dataset.label = "הקלף באמצע";
+    $("meCount").textContent = `🃏 ${PILE - race.me}`;
+    $("oppCount").textContent = `🃏 ${PILE - race.opp}`;
     $("raceA").classList.toggle("pile", PILE - race.me > 1);
+    $("raceO").classList.toggle("pile", PILE - race.opp > 1);
+  }
+  // Render the given cards: "A" (mine), "B" (middle), "O" (opponent's)
+  function raceShow(which = ["A", "B", "O"]){
+    race.a = race.mine[race.me]; race.b = race.center; race.o = race.theirs[race.opp];
+    race.busy = false;
+    if (which.includes("A")) renderCard($("raceA"), race.a, racePick);
+    if (which.includes("B")) renderCard($("raceB"), race.b, racePick);
+    if (which.includes("O")){
+      const o = $("raceO");
+      o.classList.toggle("empty", race.o === undefined);
+      if (race.o === undefined) o.innerHTML = ""; else renderCard(o, race.o, () => {});
+    }
   }
   function flash(id, cls){ const c = $(id); c.classList.add(cls); setTimeout(() => c.classList.remove(cls), 300); }
-  function markMine(){
-    const sym = common(DECK[race.a], DECK[race.b]);
-    document.querySelectorAll(`#race .sym[data-sym="${sym}"]`).forEach(s => s.classList.add("mine", "hit"));
-    flash("raceA", "flash-ok"); flash("raceB", "flash-ok");
+  function say(text, ms = 1500){
+    const b = $("oppBubble"); b.textContent = text; b.classList.add("show");
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove("show"), ms);
   }
   function racePick(sym){
     if (!race.running || race.locked || race.busy) return;
@@ -606,11 +654,14 @@
       }, 1200);
     }
   }
-  function raceStart(kind, oppName, mine, center){
+  // opp: { name, ava, tag }
+  function raceStart(kind, opp, mine, theirs, center){
     clearTimers(); clearTimeout(lockTimer); mode = kind;
-    Object.assign(race, { kind, me: 0, opp: 0, mine, center, locked: false, busy: false, running: true, oppName });
-    ["raceA","raceB"].forEach(id => $(id).classList.remove("locked","shake"));
-    $("raceInfo").textContent = "";
+    Object.assign(race, { kind, me: 0, opp: 0, mine, theirs, center, locked: false, busy: false, running: true, oppName: opp.name });
+    ["raceA","raceB","raceO"].forEach(id => $(id).classList.remove("locked","shake"));
+    $("oppBubble").classList.remove("show");
+    $("meName").textContent = nick; $("meAva").textContent = avatarFor(nick);
+    $("oppName").textContent = opp.name; $("oppAva").textContent = opp.ava; $("oppTag").textContent = opp.tag;
     raceHud(); show("race"); raceShow();
   }
   function raceEnd(iWon, title, sub){
@@ -627,47 +678,70 @@
   }
   // I placed my top card on the middle
   function iPlaced(){
-    markMine(); sfx.ok();
+    const sym = common(DECK[race.a], DECK[race.b]);
+    document.querySelectorAll(`#raceA .sym[data-sym="${sym}"], #raceB .sym[data-sym="${sym}"]`).forEach(s => s.classList.add("mine", "hit"));
+    flash("raceA", "flash-ok"); flash("raceB", "flash-ok"); sfx.ok();
     race.center = race.a; race.me++; raceHud();
   }
-  // The opponent placed their card (index card) on the middle
-  function theyPlaced(card){
-    race.center = card; race.opp++; raceHud();
+  // The opponent placed their top card on the middle
+  function theyPlaced(){
+    if (race.o !== undefined){
+      const sym = common(DECK[race.o], DECK[race.b]);
+      document.querySelectorAll(`#raceO .sym[data-sym="${sym}"], #raceB .sym[data-sym="${sym}"]`).forEach(s => s.classList.add("theirs", "hit"));
+      race.center = race.o;
+    }
     flash("raceB", "flash-bad"); sfx.bad();
+    race.opp++; raceHud();
   }
 
-  /* ---------- vs computer (medium level) ---------- */
-  // How long the computer needs to find its match (ms), and the chance that
-  // it taps a wrong symbol first and pays the 1.2 s penalty.
-  const BOT = { min: 2600, max: 4600, miss: .12 };
-  let botPile = [];
+  /* ---------- vs a computer player (medium level, human-like) ---------- */
+  // Each search takes a different time (log-normal around ~3.4 s), the first
+  // rounds are a bit slower (warming up), it gets slightly faster as the game
+  // goes on, and sometimes it taps a wrong symbol and pays the 1.2 s penalty.
+  const BOT = { base: 3400, spread: .35, min: 1400, max: 7000, miss: .12, warmup: 800 };
+  const BOT_NAMES = ["נועם","מאיה","יואב","תמר","איתי","שירה","עומר","ליה","אריאל","יעל","דניאל","עדי"];
+  let botBase = BOT.base, botDue = 0;
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
   function botPlan(){
     clearTimers();
-    let t = BOT.min + Math.random() * (BOT.max - BOT.min);
-    $("raceInfo").textContent = "🤖 המחשב מחפש...";
+    let t = botBase * Math.exp(gauss() * BOT.spread);
+    if (race.me + race.opp < 2) t += BOT.warmup;
+    t = Math.min(BOT.max, Math.max(BOT.min, t));
     if (Math.random() < BOT.miss){
-      timers.push(setTimeout(() => { if (race.running) $("raceInfo").textContent = "🤖 המחשב טעה! ⛔"; }, t * .6));
+      timers.push(setTimeout(botMistake, t * (.35 + Math.random() * .4)));
       t += 1200;
     }
+    botDue = Date.now() + t;
     timers.push(setTimeout(() => { if (race.running && !race.busy) botPlays(); }, t));
+  }
+  function botMistake(){
+    if (!race.running) return;
+    const c = $("raceO"); shake(c); c.classList.add("locked");
+    setTimeout(() => c.classList.remove("locked"), 1200);
+    say(pick(["😅 אופס","🙈","😬 טעיתי"]));
   }
   function botPlays(){
     race.busy = true;
-    theyPlaced(botPile[race.opp]);
-    $("raceInfo").textContent = "🤖 המחשב הניח קלף!";
-    if (race.opp >= PILE) return timers.push(setTimeout(() => raceEnd(false, "המחשב סיים ראשון", `נשארו לך ${left(PILE - race.me)} – נסו שוב!`), 600));
-    timers.push(setTimeout(() => { raceShow("center"); botPlan(); }, 450));
+    theyPlaced();
+    botBase *= .985;
+    if (Math.random() < .35) say(pick(["😎","🎯 יש!","💪","⚡"]));
+    if (race.opp >= PILE) return timers.push(setTimeout(() => raceEnd(false, `${race.oppName} סיים/ה ראשון/ה`, `נשארו לך ${left(PILE - race.me)} – נסו שוב!`), 600));
+    timers.push(setTimeout(() => { raceShow(["B", "O"]); botPlan(); }, 450));
   }
   function botMeMatch(){
+    const close = botDue - Date.now() < 700;
     clearTimers();
     iPlaced();
-    if (race.me >= PILE) return timers.push(setTimeout(() => raceEnd(true, "ניצחת את המחשב!", "סיימת את כל הקלפים ראשון/ה"), 600));
-    timers.push(setTimeout(() => { raceShow(); botPlan(); }, 450));
+    if (close) say(pick(["😮 כמעט!","😤 הקדמת אותי!"]));
+    else if (Math.random() < .15) say(pick(["👏","😯 מהר!"]));
+    if (race.me >= PILE) return timers.push(setTimeout(() => raceEnd(true, `ניצחת את ${race.oppName}!`, "סיימת את כל הקלפים ראשון/ה"), 600));
+    timers.push(setTimeout(() => { raceShow(["A", "B"]); botPlan(); }, 450));
   }
   function startBot(){
     const d = shuffle([...DECK.keys()]);
-    botPile = d.slice(1 + PILE, 1 + 2 * PILE);
-    raceStart("bot", "המחשב", d.slice(1, 1 + PILE), d[0]);
+    botBase = BOT.base * (.9 + Math.random() * .2);
+    raceStart("bot", { name: pick(BOT_NAMES), ava: pick(AVATARS), tag: "🤖 שחקן ממוחשב" },
+              d.slice(1, 1 + PILE), d.slice(1 + PILE, 1 + 2 * PILE), d[0]);
     botPlan();
   }
 
@@ -678,6 +752,7 @@
   // know every card without sending them. A move is claimed in a transaction
   // that only succeeds if nobody moved first.
   const ROOMS = "rooms";
+  let lobbyTimer = null; // offers a computer player when nobody joins
   const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const room = { code: null, isHost: false, unsub: null, round: -1, data: null, deal: null };
   function rng(seed){ // mulberry32
@@ -697,6 +772,7 @@
   function lobbyReset(){
     $("lobbyMain").hidden = false; $("lobbyWait").hidden = true; lobbyMsg("");
     $("createRoom").disabled = false; $("joinBtn").disabled = false;
+    clearTimeout(lobbyTimer); $("fallback").hidden = true;
   }
   async function needFirebase(){
     if (!fbConfigured()) throw new Error("משחק אונליין צריך חיבור ל-Firebase.");
@@ -724,6 +800,9 @@
       room.code = code; room.isHost = true;
       $("roomCode").textContent = code;
       $("lobbyMain").hidden = true; $("lobbyWait").hidden = false;
+      $("fallback").hidden = true;
+      clearTimeout(lobbyTimer);
+      lobbyTimer = setTimeout(() => { $("fallback").hidden = false; }, 20000);
       listen();
     } catch (e){ lobbyMsg(e.message || "שגיאה ביצירת החדר"); $("createRoom").disabled = false; }
   }
@@ -765,17 +844,20 @@
       if (d.status === "waiting") return;
       // playing / done
       if (mode !== "online"){
+        clearTimeout(lobbyTimer);
         room.deal = dealFor(d.seed);
-        raceStart("online", room.isHost ? d.guestNick : d.hostNick,
-                  room.isHost ? room.deal.host : room.deal.guest, centerOf(d, room.deal));
+        const oppNick = room.isHost ? d.guestNick : d.hostNick;
+        raceStart("online", { name: oppNick, ava: avatarFor(oppNick), tag: "🌐 אונליין" },
+                  room.isHost ? room.deal.host : room.deal.guest,
+                  room.isHost ? room.deal.guest : room.deal.host, centerOf(d, room.deal));
         race.me = d[myKey]; race.opp = d[oppKey]; raceHud(); raceShow();
         room.round = d.round;
         return;
       }
       if (d.round !== room.round){
-        const iScored = d[myKey] > race.me;
+        const iScored = d[myKey] > race.me, oneMove = d.round === room.round + 1;
         if (iScored) iPlaced();
-        else { theyPlaced(centerOf(d, room.deal)); toast(`${race.oppName} הניח/ה קלף`, "#ffd6da"); }
+        else { theyPlaced(); say("🎯"); }
         race.me = d[myKey]; race.opp = d[oppKey]; raceHud();
         race.center = centerOf(d, room.deal);
         room.round = d.round;
@@ -787,7 +869,7 @@
           return;
         }
         race.busy = true;
-        timers.push(setTimeout(() => raceShow(iScored ? "both" : "center"), 450));
+        timers.push(setTimeout(() => raceShow(!oneMove ? undefined : iScored ? ["A", "B"] : ["B", "O"]), 450));
       }
     }, () => { if (mode === "online") raceEnd(false, "החיבור למשחק נותק", ""); });
   }
@@ -829,7 +911,8 @@
     try { await navigator.clipboard.writeText(room.code); toast("הקוד הועתק", "#fff"); }
     catch { toast(room.code, "#fff"); }
   };
-  $("lobbyBack").onclick = () => { leaveRoom(); goMenu(); };
+  $("lobbyBack").onclick = () => { clearTimeout(lobbyTimer); leaveRoom(); goMenu(); };
+  $("playBotInstead").onclick = () => { clearTimeout(lobbyTimer); leaveRoom(); ac(); startBot(); };
   $("raceHome").onclick = () => { if (mode === "online") leaveRoom(); clearTimers(); race.running = false; mode = null; goMenu(); };
   $("startSolo").onclick = () => { ac(); $("endBig").style.color = ""; startSolo(); };
   $("againBtn").onclick = () => {
