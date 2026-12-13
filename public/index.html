@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דאבל – מצאו את הזוג!</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta name="claude:search" content="משחק דאבל (Spot It) בעברית: מוצאים את הסמל המשותף בין שני קלפים עגולים מלאים באימוג׳ים. מסך פתיחה עם הוראות ובחירת כינוי, שחקן יחיד מול שעון של 60 שניות עם לוח מובילים, משחק נגד המחשב, ומשחק אונליין בין שני מכשירים עם קוד חדר. עיצוב צבעוני עם צלילים ואנימציות.">
 <style>
   :root{
@@ -116,6 +117,15 @@
     #race .card.small{--size:min(19vw,38vh,300px)}
   }
 
+  /* ---------- splash ---------- */
+  #splash{gap:clamp(18px,4vh,40px);text-align:center}
+  #splash .logo{width:min(82vw,58vh,460px);height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.3));
+    animation:float 3.2s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-10px) rotate(-2deg)}}
+  #splash .tag{color:#fff;font-size:clamp(18px,2.6vw,24px);font-weight:700;margin:-6px 0 0;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+  #splash .btn{width:min(86vw,380px);font-size:24px;padding:18px}
+  @media (prefers-reduced-motion: reduce){ #splash .logo{animation:none} }
+
   /* ---------- HUD ---------- */
   .hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5}
   .pill{background:rgba(255,255,255,.92);border-radius:999px;padding:8px 16px;font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.15);white-space:nowrap}
@@ -169,8 +179,15 @@
 </head>
 <body>
 
+<!-- SPLASH -->
+<section id="splash" class="screen active">
+  <img class="logo" src="logo.svg" alt="דאבל!" width="460" height="460">
+  <p class="tag">מי ימצא ראשון את הסמל המשותף?</p>
+  <button class="btn a" id="splashBtn">בואו נתחיל לשחק!</button>
+</section>
+
 <!-- WELCOME -->
-<section id="welcome" class="screen active">
+<section id="welcome" class="screen">
   <div class="panel">
     <h1>דאבל!</h1>
     <p class="sub">מצאו את הסמל המשותף – מהר!</p>
@@ -973,6 +990,7 @@
     }
     goMenu();
   });
+  $("splashBtn").onclick = () => { ac(); show("welcome"); };
   $("changeNick").onclick = () => { $("nick").value = nick; show("welcome"); };
   $("openBoard").onclick = showBoard;
   $("endBoard").onclick = showBoard;
