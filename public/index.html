@@ -221,6 +221,7 @@
 <!-- MENU -->
 <section id="menu" class="screen">
   <div class="panel">
+    <button class="back" data-back="menu">→ חזרה</button>
     <img class="minilogo" src="logo.svg" alt="דאבל!" width="128" height="128">
     <p class="hello" id="hello">אז איך תרצו לשחק?</p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
@@ -228,7 +229,6 @@
     <button class="btn e" id="openOnline">🌐 שני שחקנים – אונליין<small>כל אחד מהמכשיר שלו, עם קוד חדר</small></button>
     <button class="btn b" id="openBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
     <div class="best" id="bestLabel"></div>
-    <button class="linkbtn" id="changeNick">החלפת כינוי והוראות</button>
   </div>
 </section>
 
@@ -948,10 +948,11 @@
     try { await navigator.clipboard.writeText(room.code); toast("הקוד הועתק", "#fff"); }
     catch { toast(room.code, "#fff"); }
   };
-  // "Back": the leaderboard and the online lobby go straight to the menu;
-  // the welcome screen goes to the menu if a nickname is already chosen.
+  // "Back": the menu goes to the instructions and nickname, those go to the
+  // opening page; the leaderboard and the online lobby go to the menu.
   const BACK = {
-    welcome: () => nick ? goMenu() : show("splash"),
+    welcome: () => show("splash"),
+    menu: () => { $("nick").value = nick; show("welcome"); },
     lobby: () => { clearTimeout(lobbyTimer); leaveRoom(); goMenu(); },
     board: () => goMenu()
   };
@@ -995,7 +996,6 @@
     goMenu();
   });
   $("splashBtn").onclick = () => { ac(); show("welcome"); };
-  $("changeNick").onclick = () => { $("nick").value = nick; show("welcome"); };
   $("openBoard").onclick = showBoard;
   $("endBoard").onclick = showBoard;
 
