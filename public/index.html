@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>דאבל – מצאו את הזוג!</title>
+<meta name="claude:search" content="משחק דאבל (Spot It) בעברית: מוצאים את הסמל המשותף בין שני קלפים עגולים מלאים באימוג׳ים. מצב שחקן יחיד מול שעון של 60 שניות עם שיא אישי, ומצב שני שחקנים על מסך אחד עד 15 נקודות. עיצוב צבעוני עם צלילים ואנימציות.">
+<style>
+  :root{
+    --bg1:#6a5cff; --bg2:#ff5fa2; --ink:#22223b; --card:#fff;
+    --p1:#ff7a00; --p2:#00b3a4; --ok:#2ecc71; --bad:#ff3b5c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Rubik","Segoe UI","Arial Hebrew",Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    background-attachment:fixed;
+    overflow:hidden; user-select:none; -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+  .screen.active{display:flex}
+
+  /* ---------- menu ---------- */
+  .panel{
+    background:rgba(255,255,255,.95);border-radius:28px;padding:32px 28px;max-width:460px;width:100%;
+    text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);
+  }
+  h1{margin:0 0 4px;font-size:clamp(40px,10vw,64px);letter-spacing:1px;
+     background:linear-gradient(90deg,#ff5fa2,#6a5cff,#00b3a4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:0 0 24px;opacity:.75;font-size:17px}
+  .btn{
+    display:block;width:100%;border:0;border-radius:18px;padding:16px 18px;margin:12px 0;font:inherit;font-size:20px;font-weight:700;
+    color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .btn small{display:block;font-weight:400;font-size:14px;opacity:.9;margin-top:2px}
+  .btn.a{background:linear-gradient(90deg,#ff7a00,#ff3d77)}
+  .btn.b{background:linear-gradient(90deg,#00b3a4,#4a6cff)}
+  .btn.c{background:#8a8aa3}
+  .best{margin-top:14px;font-size:16px;opacity:.8}
+  .rules{font-size:14px;opacity:.7;margin-top:14px;line-height:1.5}
+
+  /* ---------- HUD ---------- */
+  .hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5}
+  .pill{background:rgba(255,255,255,.92);border-radius:999px;padding:8px 16px;font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.15);white-space:nowrap}
+  .pill.timer.low{background:#ff3b5c;color:#fff;animation:pulse .5s infinite alternate}
+  .iconbtn{border:0;background:rgba(255,255,255,.92);border-radius:999px;width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  @keyframes pulse{to{transform:scale(1.08)}}
+
+  /* ---------- cards ---------- */
+  .board{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,48px);width:100%;height:100%;padding-top:56px}
+  .card{
+    --size:min(42vw,72vh,460px);
+    width:var(--size);height:var(--size);border-radius:50%;background:var(--card);position:relative;
+    border:clamp(6px,1.4vw,12px) solid var(--bc,#6a5cff);
+    box-shadow:0 14px 40px rgba(0,0,0,.25), inset 0 0 0 4px rgba(0,0,0,.04);
+    container-type:inline-size; flex:none;
+  }
+  .card.c1{--bc:#ff7a00}.card.c2{--bc:#6a5cff}.card.c3{--bc:#00b3a4}
+  .sym{
+    position:absolute;transform:translate(-50%,-50%) rotate(var(--r));line-height:1;cursor:pointer;
+    font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+    transition:transform .15s; display:flex;align-items:center;justify-content:center;
+  }
+  .sym:hover{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.12)}
+  .sym.hit{animation:pop .45s ease}
+  @keyframes pop{50%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.6)}}
+  .card.shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+  .card.locked{filter:grayscale(.8) brightness(.85)}
+  .card.locked::after{content:"⛔";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30cqw;opacity:.85;pointer-events:none}
+  .card.flash-ok{box-shadow:0 0 0 10px var(--ok),0 14px 40px rgba(0,0,0,.25)}
+  .card.enter{animation:enter .3s ease}
+  @keyframes enter{from{transform:scale(.6) rotate(-30deg);opacity:0}}
+  .card.flip{transform:rotate(180deg)}
+  .card.flip.shake{animation:shakeflip .4s}
+  @keyframes shakeflip{0%,100%{transform:rotate(180deg)}20%,60%{transform:rotate(180deg) translateX(-12px)}40%,80%{transform:rotate(180deg) translateX(12px)}}
+
+  /* ---------- 2P ---------- */
+  #duo .board{gap:clamp(10px,2.5vw,30px)}
+  #duo .card{--size:min(30vw,62vh,380px)}
+  .pwrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .ptag{font-weight:800;font-size:20px;color:#fff;padding:6px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  .ptag.p1{background:var(--p1)}.ptag.p2{background:var(--p2)}
+  .center-label{color:#fff;font-weight:700;opacity:.9;text-align:center;font-size:15px}
+  .flipwrap{transform:none}
+
+  .toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);opacity:0;pointer-events:none;
+    font-size:clamp(30px,8vw,64px);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.35);transition:all .25s;z-index:20}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  /* ---------- end ---------- */
+  .trophy{font-size:80px;margin-bottom:6px;animation:bounce 1s infinite alternate}
+  @keyframes bounce{to{transform:translateY(-10px)}}
+  .big{font-size:44px;font-weight:900;margin:6px 0}
+  .confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:30;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  /* ---------- responsive ---------- */
+  @media (max-aspect-ratio: 1/1){
+    #solo .board{flex-direction:column;gap:16px}
+    #solo .card{--size:min(80vw,40vh,460px)}
+    #duo .board{flex-direction:column;gap:8px;padding-top:56px}
+    #duo .card{--size:min(70vw,27vh,360px)}
+    #duo .pwrap{flex-direction:row;gap:12px}
+    #duo .pwrap.top{flex-direction:row-reverse;order:-1}
+    #duo .pwrap:not(.top):not(.mid){order:2}
+    #duo .pwrap.top .ptag{transform:rotate(180deg)}
+    .ptag{font-size:15px;writing-mode:horizontal-tb}
+  }
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<section id="menu" class="screen active">
+  <div class="panel">
+    <h1>דאבל!</h1>
+    <p class="sub">מצאו את הסמל המשותף – מהר!</p>
+    <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
+    <button class="btn b" id="startDuo">👥 שני שחקנים<small>ראש בראש – הראשון ל-15 מנצח</small></button>
+    <div class="best" id="bestLabel"></div>
+    <div class="rules">בין כל שני קלפים יש <b>בדיוק סמל אחד</b> משותף.<br>לחצו עליו! טעות = עונש של כמה רגעים 😬</div>
+  </div>
+</section>
+
+<!-- SOLO -->
+<section id="solo" class="screen">
+  <div class="hud">
+    <div class="pill timer" id="soloTimer">⏱️ 60</div>
+    <div class="pill" id="soloScore">⭐ 0</div>
+    <button class="iconbtn" data-home title="תפריט">🏠</button>
+  </div>
+  <div class="board">
+    <div class="card c1" id="soloA"></div>
+    <div class="card c2" id="soloB"></div>
+  </div>
+</section>
+
+<!-- DUO -->
+<section id="duo" class="screen">
+  <div class="hud">
+    <div class="pill" style="color:var(--p1)" id="duoS1">שחקן 1: 0</div>
+    <button class="iconbtn" data-home title="תפריט">🏠</button>
+    <div class="pill" style="color:var(--p2)" id="duoS2">שחקן 2: 0</div>
+  </div>
+  <div class="board">
+    <div class="pwrap">
+      <div class="ptag p1">שחקן 1</div>
+      <div class="card c1" id="duo1"></div>
+    </div>
+    <div class="pwrap mid">
+      <div class="card c2" id="duoC"></div>
+    </div>
+    <div class="pwrap top">
+      <div class="ptag p2">שחקן 2</div>
+      <div class="card c3" id="duo2"></div>
+    </div>
+  </div>
+</section>
+
+<!-- END -->
+<section id="end" class="screen">
+  <div class="panel">
+    <div class="trophy" id="endIcon">🏆</div>
+    <div id="endTitle" style="font-size:26px;font-weight:800"></div>
+    <div class="big" id="endBig"></div>
+    <div id="endSub" style="opacity:.8;margin-bottom:12px"></div>
+    <button class="btn a" id="againBtn">🔁 שחקו שוב</button>
+    <button class="btn c" data-home>🏠 לתפריט הראשי</button>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  /* ================= Deck: finite projective plane of order 7 ================= */
+  const N = 7;
+  function buildDeck(n){
+    const cards = [];
+    cards.push([...Array(n + 1).keys()]);
+    for (let j = 0; j < n; j++){
+      const c = [0];
+      for (let k = 0; k < n; k++) c.push(n + 1 + n * j + k);
+      cards.push(c);
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+      const c = [i + 1];
+      for (let k = 0; k < n; k++) c.push(n + 1 + n * k + ((i * k + j) % n));
+      cards.push(c);
+    }
+    return cards; // 57 cards, 8 symbols each, 57 symbols total
+  }
+  const DECK = buildDeck(N);
+  const SYMBOLS = ["🍎","🐶","⭐","🚗","🎈","🌙","🔥","🍕","🐱","🌵","🎸","⚽","🦋","🍦","🐢","🚀",
+    "🌈","🎁","🐸","🍌","🔑","☂️","🐙","🍩","🎩","💎","🦄","🐝","🍉","⏰","🧀","🐧",
+    "🌻","🎯","🦁","🍓","✏️","🦖","🍄","🐬","❄️","⚓","🎲","🐞","🥕","🧲","💡","🐘",
+    "🍒","👑","🦀","🎃","🔔","🐼","🍋","🦉","🧩"];
+
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const common = (a, b) => a.find(x => b.includes(x));
+
+  // Draw k distinct cards (indices) from the deck
+  function drawDistinct(k, exclude = []){
+    const pool = shuffle([...Array(DECK.length).keys()].filter(i => !exclude.includes(i)));
+    return pool.slice(0, k);
+  }
+
+  /* ================= Symbol layout (random, non‑overlapping) ================= */
+  function layout(count){
+    // coordinates in % of card (center 50,50), radius of usable circle ~ 44
+    for (let attempt = 0; attempt < 400; attempt++){
+      const items = [];
+      let ok = true;
+      const sizes = shuffle(Array.from({length: count}, (_, i) => 15 + (i / (count - 1)) * 12 + Math.random() * 2)); // radii 13..26 (diameter %)
+      for (const d of sizes){
+        const r = d / 2;
+        let placed = false;
+        for (let t = 0; t < 250 && !placed; t++){
+          const ang = Math.random() * Math.PI * 2;
+          const dist = Math.sqrt(Math.random()) * (44 - r);
+          const x = 50 + Math.cos(ang) * dist, y = 50 + Math.sin(ang) * dist;
+          if (items.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + 1)){
+            items.push({x, y, r}); placed = true;
+          }
+        }
+        if (!placed){ ok = false; break; }
+      }
+      if (ok) return items;
+    }
+    // fallback: ring layout
+    return Array.from({length: count}, (_, i) => {
+      if (i === 0) return {x: 50, y: 50, r: 11};
+      const a = (i / (count - 1)) * Math.PI * 2;
+      return {x: 50 + Math.cos(a) * 30, y: 50 + Math.sin(a) * 30, r: 9};
+    });
+  }
+
+  function renderCard(el, cardIdx, onPick){
+    el.innerHTML = "";
+    el.dataset.card = cardIdx;
+    const syms = shuffle([...DECK[cardIdx]]);
+    const pos = layout(syms.length);
+    syms.forEach((s, i) => {
+      const p = pos[i];
+      const sp = document.createElement("span");
+      sp.className = "sym";
+      sp.textContent = SYMBOLS[s];
+      sp.dataset.sym = s;
+      sp.style.left = p.x + "%";
+      sp.style.top = p.y + "%";
+      sp.style.width = sp.style.height = (p.r * 2) + "%";
+      sp.style.fontSize = (p.r * 1.55) + "cqw";
+      sp.style.setProperty("--r", (Math.random() * 360 | 0) + "deg");
+      sp.addEventListener("pointerdown", e => { e.preventDefault(); onPick(s, sp); });
+      el.appendChild(sp);
+    });
+    el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter");
+  }
+
+  /* ================= Sound (Web Audio) ================= */
+  let actx = null;
+  const ac = () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {} return actx; };
+  function tone(freq, start, dur, type = "sine", vol = .25){ try {
+    const c = ac(), o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, c.currentTime + start);
+    g.gain.setValueAtTime(0, c.currentTime + start);
+    g.gain.linearRampToValueAtTime(vol, c.currentTime + start + .01);
+    g.gain.exponentialRampToValueAtTime(.001, c.currentTime + start + dur);
+    o.connect(g).connect(c.destination);
+    o.start(c.currentTime + start); o.stop(c.currentTime + start + dur + .05);
+  } catch {} }
+  const sfx = {
+    ok(){ tone(660, 0, .12, "triangle"); tone(990, .08, .18, "triangle"); },
+    bad(){ tone(180, 0, .25, "sawtooth", .15); tone(140, .1, .3, "sawtooth", .15); },
+    win(){ [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .13, .25, "triangle", .22)); },
+    tick(){ tone(1200, 0, .05, "square", .06); }
+  };
+
+  /* ================= Helpers ================= */
+  const $ = id => document.getElementById(id);
+  function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
+  function toast(txt, color){
+    const t = $("toast"); t.textContent = txt; t.style.color = color || "#fff";
+    t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 650);
+  }
+  function shake(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  function flashOk(el){ el.classList.add("flash-ok"); setTimeout(() => el.classList.remove("flash-ok"), 250); }
+  const BEST_KEY = "dobble_best_solo";
+  const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
+  function updateBestLabel(){ const b = getBest(); $("bestLabel").textContent = b ? `🏅 שיא אישי: ${b}` : ""; }
+  updateBestLabel();
+  function confetti(){
+    const colors = ["#ff5fa2","#6a5cff","#00b3a4","#ffd23f","#ff7a00","#2ecc71"];
+    for (let i = 0; i < 80; i++){
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = 1.8 + Math.random() * 1.8 + "s";
+      c.style.animationDelay = Math.random() * .6 + "s";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4500);
+    }
+  }
+
+  let mode = null;
+  let timers = [];
+  const clearTimers = () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; };
+
+  /* ================= Single player ================= */
+  const solo = { score: 0, time: 60, locked: false, a: null, b: null, running: false };
+
+  function soloDeal(){
+    const [a, b] = drawDistinct(2);
+    solo.a = a; solo.b = b;
+    renderCard($("soloA"), a, soloPick);
+    renderCard($("soloB"), b, soloPick);
+  }
+  function soloPick(sym, el){
+    if (!solo.running || solo.locked) return;
+    ac();
+    const target = common(DECK[solo.a], DECK[solo.b]);
+    if (sym === target){
+      solo.score++;
+      $("soloScore").textContent = "⭐ " + solo.score;
+      sfx.ok();
+      document.querySelectorAll(`#solo .sym[data-sym="${sym}"]`).forEach(s => s.classList.add("hit"));
+      flashOk($("soloA")); flashOk($("soloB"));
+      solo.locked = true;
+      timers.push(setTimeout(() => { solo.locked = false; if (solo.running) soloDeal(); }, 280));
+    } else {
+      sfx.bad();
+      solo.locked = true;
+      ["soloA","soloB"].forEach(id => { const c = $(id); shake(c); c.classList.add("locked"); });
+      timers.push(setTimeout(() => {
+        solo.locked = false;
+        ["soloA","soloB"].forEach(id => $(id).classList.remove("locked"));
+      }, 800));
+    }
+  }
+  function startSolo(){
+    clearTimers(); mode = "solo";
+    Object.assign(solo, { score: 0, time: 60, locked: false, running: true });
+    $("soloScore").textContent = "⭐ 0";
+    $("soloTimer").textContent = "⏱️ 60";
+    $("soloTimer").classList.remove("low");
+    ["soloA","soloB"].forEach(id => $(id).classList.remove("locked","shake"));
+    show("solo");
+    soloDeal();
+    timers.push(setInterval(() => {
+      solo.time--;
+      $("soloTimer").textContent = "⏱️ " + solo.time;
+      if (solo.time <= 10){ $("soloTimer").classList.add("low"); if (solo.time > 0) sfx.tick(); }
+      if (solo.time <= 0) endSolo();
+    }, 1000));
+  }
+  function endSolo(){
+    solo.running = false; clearTimers();
+    const prev = getBest(), rec = solo.score > prev;
+    if (rec) try { localStorage.setItem(BEST_KEY, solo.score); } catch {}
+    updateBestLabel();
+    $("endIcon").textContent = rec ? "🏆" : (solo.score >= 10 ? "🎉" : "⏰");
+    $("endTitle").textContent = rec ? "שיא אישי חדש!" : "נגמר הזמן!";
+    $("endBig").textContent = solo.score + " התאמות";
+    $("endSub").textContent = rec ? (prev ? `השיא הקודם היה ${prev}` : "השיא הראשון שלכם!") : `השיא שלכם: ${getBest()}`;
+    if (rec) confetti();
+    sfx.win();
+    show("end");
+  }
+
+  /* ================= Two players ================= */
+  const WIN = 15;
+  const duo = { s: [0, 0], cards: [null, null], center: null, locked: [false, false], running: false, busy: false };
+  const duoEls = () => [$("duo1"), $("duo2")];
+
+  function duoDeal(which){ // which: array of player indexes to redraw (plus center)
+    const keep = [0, 1].filter(p => !which.includes(p)).map(p => duo.cards[p]);
+    const fresh = drawDistinct(which.length + 1, keep);
+    duo.center = fresh.pop();
+    which.forEach((p, i) => duo.cards[p] = fresh[i]);
+    renderCard($("duoC"), duo.center, () => {}); // center is reference only
+    which.forEach(p => renderCard(duoEls()[p], duo.cards[p], s => duoPick(p, s)));
+    $("duoC").querySelectorAll(".sym").forEach(s => s.style.cursor = "default");
+  }
+  function duoPick(p, sym){
+    if (!duo.running || duo.locked[p] || duo.busy) return;
+    ac();
+    const target = common(DECK[duo.cards[p]], DECK[duo.center]);
+    const cardEl = duoEls()[p];
+    if (sym === target){
+      duo.busy = true;
+      duo.s[p]++;
+      updateDuoScore();
+      sfx.ok();
+      cardEl.querySelectorAll(`.sym[data-sym="${sym}"]`).forEach(s => s.classList.add("hit"));
+      $("duoC").querySelectorAll(`.sym[data-sym="${sym}"]`).forEach(s => s.classList.add("hit"));
+      flashOk(cardEl); flashOk($("duoC"));
+      toast(p === 0 ? "+1 לשחקן 1!" : "+1 לשחקן 2!", p === 0 ? "#ffd8b0" : "#b8fff7");
+      if (duo.s[p] >= WIN){ timers.push(setTimeout(() => endDuo(p), 450)); return; }
+      timers.push(setTimeout(() => { duo.busy = false; duoDeal([p]); }, 300));
+    } else {
+      sfx.bad();
+      duo.locked[p] = true;
+      shake(cardEl); cardEl.classList.add("locked");
+      timers.push(setTimeout(() => { duo.locked[p] = false; cardEl.classList.remove("locked"); }, 1200));
+    }
+  }
+  function updateDuoScore(){
+    $("duoS1").textContent = `שחקן 1: ${duo.s[0]}`;
+    $("duoS2").textContent = `שחקן 2: ${duo.s[1]}`;
+  }
+  function applyFlip(){
+    // On portrait layouts the top player's card is rotated toward them
+    const portrait = innerWidth <= innerHeight;
+    $("duo2").classList.toggle("flip", portrait);
+  }
+  function startDuo(){
+    clearTimers(); mode = "duo";
+    Object.assign(duo, { s: [0, 0], cards: [null, null], center: null, locked: [false, false], running: true, busy: false });
+    duoEls().forEach(c => c.classList.remove("locked","shake"));
+    updateDuoScore();
+    show("duo");
+    applyFlip();
+    duoDeal([0, 1]);
+  }
+  function endDuo(p){
+    duo.running = false; clearTimers();
+    $("endIcon").textContent = "🏆";
+    $("endTitle").textContent = "המנצח הוא...";
+    $("endBig").textContent = `שחקן ${p + 1}!`;
+    $("endBig").style.color = p === 0 ? "var(--p1)" : "var(--p2)";
+    $("endSub").textContent = `תוצאה סופית: ${duo.s[0]} – ${duo.s[1]}`;
+    confetti(); sfx.win();
+    show("end");
+  }
+
+  /* ================= Wiring ================= */
+  $("startSolo").onclick = () => { ac(); $("endBig").style.color = ""; startSolo(); };
+  $("startDuo").onclick = () => { ac(); startDuo(); };
+  $("againBtn").onclick = () => { $("endBig").style.color = ""; mode === "duo" ? startDuo() : startSolo(); };
+  document.querySelectorAll("[data-home]").forEach(b => b.onclick = () => {
+    clearTimers(); solo.running = false; duo.running = false;
+    $("endBig").style.color = "";
+    updateBestLabel(); show("menu");
+  });
+  addEventListener("resize", () => { if (mode === "duo") applyFlip(); });
+})();
+</script>
+</body>
+</html>
