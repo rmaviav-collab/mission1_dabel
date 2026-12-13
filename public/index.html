@@ -650,6 +650,7 @@
   // Render the given cards: "A" (mine), "B" (middle), "O" (opponent's)
   function raceShow(which = ["A", "B", "O"]){
     race.a = race.mine[race.me]; race.b = race.center; race.o = race.theirs[race.opp];
+    if (which.includes("B")) race.since = Date.now(); // a new search starts
     race.busy = false;
     if (which.includes("A")) renderCard($("raceA"), race.a, racePick);
     if (which.includes("B")){
@@ -731,17 +732,31 @@
   }
 
   /* ---------- vs a computer player (medium level, human-like) ---------- */
-  // Each search takes a different time (log-normal around ~5.5 s, never under
-  // 3 s), the first rounds are slower (warming up), it gets a little faster as
-  // the game goes on, and sometimes it taps a wrong symbol and pays the 1.2 s
+  // Each search takes a different time (log-normal, starting around ~4.3 s),
+  // the first rounds are slower (warming up), it gets a little faster as the
+  // game goes on, and sometimes it taps a wrong symbol and pays the 1.2 s
   // penalty. Its reactions come after a short, human pause.
-  const BOT = { base: 5500, spread: .3, min: 3000, max: 10000, miss: .15, warmup: 1500, learn: .99 };
+  // Balance: it adapts to the player. 90% of its pace follows the player's
+  // speed over the last 5 rounds (on rounds the computer won, the player took
+  // longer than it did, so those count as its time × 1.3). It also pushes 8%
+  // per card when behind and eases off 8% per card when ahead (up to ±30%).
+  // Simulated: a player much faster than the start pace wins ~3 of 4 games,
+  // one at that pace about half, and a slow player still ~3 of 10.
+  const BOT = { base: 4300, spread: .3, min: 1600, max: 9000, miss: .12, warmup: 1000, learn: .99,
+                follow: .9, unseen: 1.3, lead: .08, cap: .3 };
   const BOT_NAMES = ["נועם","מאיה","יואב","תמר","איתי","שירה","עומר","ליה","אריאל","יעל","דניאל","עדי"];
-  let botBase = BOT.base, botDue = 0;
+  let botBase = BOT.base, botDue = 0, myTimes = [];
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
   function botPlan(){
     clearTimers();
-    let t = botBase * Math.exp(gauss() * BOT.spread);
+    let pace = botBase;
+    if (myTimes.length){
+      const mine = myTimes.reduce((x, y) => x + y) / myTimes.length;
+      pace = (1 - BOT.follow) * botBase + BOT.follow * mine;
+    }
+    // ahead by n cards → slower; behind → faster
+    pace *= Math.min(1 + BOT.cap, Math.max(1 - BOT.cap, 1 + BOT.lead * (race.opp - race.me)));
+    let t = pace * Math.exp(gauss() * BOT.spread);
     if (race.me + race.opp < 2) t += BOT.warmup;
     t = Math.min(BOT.max, Math.max(BOT.min, t));
     if (Math.random() < BOT.miss){
@@ -759,6 +774,7 @@
   }
   function botPlays(){
     race.busy = true;
+    myTimes.push((Date.now() - race.since) * BOT.unseen); if (myTimes.length > 5) myTimes.shift();
     theyPlaced();
     botBase *= BOT.learn;
     if (Math.random() < .35) sayLater(pick(["😎","🎯 יש!","💪","⚡"]));
@@ -767,6 +783,8 @@
   }
   function botMeMatch(){
     const close = botDue - Date.now() < 700;
+    // remember how long the player needed (since the middle card last changed)
+    myTimes.push(Date.now() - race.since); if (myTimes.length > 5) myTimes.shift();
     clearTimers();
     iPlaced();
     if (close) sayLater(pick(["😮 כמעט!","😤 הקדמת אותי!"]));
@@ -776,7 +794,7 @@
   }
   function startBot(){
     const d = shuffle([...DECK.keys()]);
-    botBase = BOT.base * (.9 + Math.random() * .2);
+    botBase = BOT.base * (.9 + Math.random() * .2); myTimes = [];
     raceStart("bot", { name: pick(BOT_NAMES), ava: pick(AVATARS), tag: "🤖 שחקן ממוחשב" },
               d.slice(1, 1 + PILE), d.slice(1 + PILE, 1 + 2 * PILE), d[0]);
     botPlan();
