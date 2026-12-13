@@ -1,0 +1,23 @@
+import {initializeTestEnvironment, assertSucceeds, assertFails} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {doc, setDoc, getDoc, getDocs, collection, deleteDoc, serverTimestamp, query, orderBy, limit} from 'firebase/firestore';
+const env = await initializeTestEnvironment({projectId:'demo-double', firestore:{rules:readFileSync(new URL('../firestore.rules', import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
+const me = env.authenticatedContext('u1').firestore(), other = env.authenticatedContext('u2').firestore(), anon = env.unauthenticatedContext().firestore();
+// Checks the Firestore Security Rules against the local emulator.
+const ok=[],t=async(name,p)=>{try{await p;ok.push('PASS '+name)}catch(e){ok.push('FAIL '+name+' '+e.message)}};
+const ts=serverTimestamp();
+await t('create own', assertSucceeds(setDoc(doc(me,'leaderboard','u1'),{nickname:'נועה',score:5,updatedAt:ts})));
+await t('raise score', assertSucceeds(setDoc(doc(me,'leaderboard','u1'),{nickname:'נועה',score:8,updatedAt:ts})));
+await t('rename same score', assertSucceeds(setDoc(doc(me,'leaderboard','u1'),{nickname:'נועה2',score:8,updatedAt:ts})));
+await t('lower score denied', assertFails(setDoc(doc(me,'leaderboard','u1'),{nickname:'נועה',score:3,updatedAt:ts})));
+await t('write other uid denied', assertFails(setDoc(doc(other,'leaderboard','u1'),{nickname:'xx',score:99,updatedAt:ts})));
+await t('signed-out write denied', assertFails(setDoc(doc(anon,'leaderboard','u3'),{nickname:'xx',score:1,updatedAt:ts})));
+await t('extra field denied', assertFails(setDoc(doc(other,'leaderboard','u2'),{nickname:'xx',score:1,updatedAt:ts,email:'a@b.c'})));
+await t('huge score denied', assertFails(setDoc(doc(other,'leaderboard','u2'),{nickname:'xx',score:9999,updatedAt:ts})));
+await t('float score denied', assertFails(setDoc(doc(other,'leaderboard','u2'),{nickname:'xx',score:1.5,updatedAt:ts})));
+await t('long nickname denied', assertFails(setDoc(doc(other,'leaderboard','u2'),{nickname:'x'.repeat(17),score:1,updatedAt:ts})));
+await t('client time denied', assertFails(setDoc(doc(other,'leaderboard','u2'),{nickname:'xx',score:1,updatedAt:new Date()})));
+await t('public read', assertSucceeds(getDocs(query(collection(anon,'leaderboard'),orderBy('score','desc'),limit(10)))));
+await t('delete denied', assertFails(deleteDoc(doc(me,'leaderboard','u1'))));
+await t('other collection denied', assertFails(setDoc(doc(me,'users','u1'),{a:1})));
+console.log(ok.join('\n'));await env.cleanup();process.exit(ok.some(l=>l.startsWith('FAIL'))?1:0);
