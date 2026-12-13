@@ -95,6 +95,14 @@
   #race .card.view .sym{pointer-events:none;cursor:default}
   #race .card.empty{background:rgba(255,255,255,.25);border-style:dashed;box-shadow:none}
   #race .card.pile{box-shadow:0 6px 0 -1px #e9e4ff,0 6px 0 2px var(--bc),0 12px 0 -1px #e9e4ff,0 12px 0 2px var(--bc),0 20px 36px rgba(0,0,0,.25)}
+  /* the middle pile: more layers as more cards are placed on it */
+  #raceB{--l:#f1edff}
+  #raceB[data-depth="1"]{box-shadow:0 6px 0 -1px var(--l),0 6px 0 2px var(--bc),0 18px 34px rgba(0,0,0,.25)}
+  #raceB[data-depth="2"]{box-shadow:0 6px 0 -1px var(--l),0 6px 0 2px var(--bc),0 12px 0 -1px var(--l),0 12px 0 2px var(--bc),0 22px 36px rgba(0,0,0,.25)}
+  #raceB[data-depth="3"]{box-shadow:0 6px 0 -1px var(--l),0 6px 0 2px var(--bc),0 12px 0 -1px var(--l),0 12px 0 2px var(--bc),0 18px 0 -1px var(--l),0 18px 0 2px var(--bc),0 26px 38px rgba(0,0,0,.28)}
+  #raceB[data-depth="4"]{box-shadow:0 6px 0 -1px var(--l),0 6px 0 2px var(--bc),0 12px 0 -1px var(--l),0 12px 0 2px var(--bc),0 18px 0 -1px var(--l),0 18px 0 2px var(--bc),0 24px 0 -1px var(--l),0 24px 0 2px var(--bc),0 32px 40px rgba(0,0,0,.3)}
+  #raceB.drop{animation:drop .35s cubic-bezier(.3,1.4,.6,1)}
+  @keyframes drop{from{transform:translateY(-40px) scale(1.12) rotate(8deg);opacity:.4}}
   .bubble{position:absolute;bottom:calc(100% + 6px);right:10px;background:#fff;color:var(--ink);border-radius:16px;padding:5px 12px;
     font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.2);opacity:0;transform:translateY(6px) scale(.9);
     transition:all .2s;pointer-events:none;z-index:7}
@@ -251,7 +259,7 @@
       <div class="card c3 small view" id="raceO"></div>
     </div>
     <div class="seat mid">
-      <div class="lbl">הקלף באמצע</div>
+      <div class="lbl" id="midLbl">הערימה באמצע</div>
       <div class="card c2" id="raceB"></div>
     </div>
     <div class="seat me">
@@ -619,13 +627,21 @@
     $("oppCount").textContent = `🃏 ${PILE - race.opp}`;
     $("raceA").classList.toggle("pile", PILE - race.me > 1);
     $("raceO").classList.toggle("pile", PILE - race.opp > 1);
+    // the middle pile: the first card plus every card placed on it
+    const mid = 1 + race.me + race.opp;
+    $("raceB").dataset.depth = mid < 2 ? 0 : mid < 4 ? 1 : mid < 7 ? 2 : mid < 12 ? 3 : 4;
+    $("midLbl").textContent = `הערימה באמצע · ${left(mid)}`;
   }
   // Render the given cards: "A" (mine), "B" (middle), "O" (opponent's)
   function raceShow(which = ["A", "B", "O"]){
     race.a = race.mine[race.me]; race.b = race.center; race.o = race.theirs[race.opp];
     race.busy = false;
     if (which.includes("A")) renderCard($("raceA"), race.a, racePick);
-    if (which.includes("B")) renderCard($("raceB"), race.b, racePick);
+    if (which.includes("B")){
+      const m = $("raceB");
+      renderCard(m, race.b, racePick);
+      if (race.me + race.opp > 0){ m.classList.remove("enter", "drop"); void m.offsetWidth; m.classList.add("drop"); }
+    }
     if (which.includes("O")){
       const o = $("raceO");
       o.classList.toggle("empty", race.o === undefined);
