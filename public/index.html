@@ -42,6 +42,25 @@
   .btn.c{background:#8a8aa3}
   .best{margin-top:14px;font-size:16px;opacity:.8}
   .rules{font-size:14px;opacity:.7;margin-top:14px;line-height:1.5}
+  .howto{text-align:start;margin:0 0 18px;padding:0 20px 0 0;line-height:1.7;font-size:16px}
+  .howto li{margin:2px 0}
+  label.nick{display:block;text-align:start;font-weight:700;margin:6px 0}
+  input#nick{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:14px;border:2px solid #d6d3f0;outline:none}
+  input#nick:focus{border-color:#6a5cff;box-shadow:0 0 0 3px rgba(106,92,255,.2)}
+  .err{color:#d61f45;min-height:22px;font-size:14px;margin-top:6px;text-align:start}
+  .privacy{font-size:13px;opacity:.65;margin-top:6px}
+  .hello{font-size:19px;margin:0 0 14px}
+  .linkbtn{background:none;border:0;color:#6a5cff;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:6px}
+  .status{font-size:14px;min-height:20px;margin:4px 0 6px;opacity:.85}
+  .lb{list-style:none;margin:0 0 16px;padding:0;text-align:start;max-height:52vh;overflow:auto}
+  .lb li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;font-size:17px}
+  .lb li:nth-child(odd){background:#f4f2ff}
+  .lb li.me{background:#ffe9d6;font-weight:800}
+  .lb .rank{width:30px;text-align:center;font-weight:800}
+  .lb .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb .pts{font-weight:800}
+  .panel{max-height:calc(100vh - 32px);overflow:auto}
+  .btn:disabled{opacity:.6;cursor:wait}
 
   /* ---------- HUD ---------- */
   .hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5}
@@ -115,15 +134,49 @@
 </head>
 <body>
 
-<!-- MENU -->
-<section id="menu" class="screen active">
+<!-- WELCOME -->
+<section id="welcome" class="screen active">
   <div class="panel">
     <h1>דאבל!</h1>
     <p class="sub">מצאו את הסמל המשותף – מהר!</p>
+    <ol class="howto">
+      <li>על המסך מופיעים קלפים עגולים, ועל כל קלף 8 סמלים.</li>
+      <li>בין כל שני קלפים יש <b>בדיוק סמל אחד</b> משותף.</li>
+      <li>מצאו אותו ולחצו עליו – כל התאמה שווה נקודה.</li>
+      <li>טעות? הקלף ננעל לרגע קצר 😬</li>
+      <li><b>שחקן יחיד:</b> כמה שיותר התאמות ב-60 שניות. התוצאה נכנסת ללוח המובילים.</li>
+      <li><b>שני שחקנים:</b> כל אחד מחפש את הסמל המשותף לקלף שלו ולקלף האמצעי. הראשון ל-15 מנצח.</li>
+    </ol>
+    <form id="nickForm" novalidate>
+      <label class="nick" for="nick">בחרו כינוי</label>
+      <input id="nick" maxlength="16" autocomplete="off" placeholder="למשל: אלופת הדאבל">
+      <div class="err" id="nickErr"></div>
+      <button class="btn a" id="enterBtn" type="submit">בואו נשחק!</button>
+    </form>
+    <div class="privacy">נשמרים רק הכינוי והתוצאה שלכם. אל תכתבו בכינוי שם מלא או פרטים אישיים.</div>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="board" class="screen">
+  <div class="panel">
+    <h2 style="margin:0 0 6px">🏆 לוח המובילים</h2>
+    <div class="status" id="lbStatus"></div>
+    <ol class="lb" id="lbList"></ol>
+    <button class="btn c" data-home>🏠 לתפריט הראשי</button>
+  </div>
+</section>
+
+<!-- MENU -->
+<section id="menu" class="screen">
+  <div class="panel">
+    <h1>דאבל!</h1>
+    <p class="hello" id="hello"></p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
     <button class="btn b" id="startDuo">👥 שני שחקנים<small>ראש בראש – הראשון ל-15 מנצח</small></button>
+    <button class="btn b" id="openBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
     <div class="best" id="bestLabel"></div>
-    <div class="rules">בין כל שני קלפים יש <b>בדיוק סמל אחד</b> משותף.<br>לחצו עליו! טעות = עונש של כמה רגעים 😬</div>
+    <button class="linkbtn" id="changeNick">החלפת כינוי והוראות</button>
   </div>
 </section>
 
@@ -168,14 +221,17 @@
     <div class="trophy" id="endIcon">🏆</div>
     <div id="endTitle" style="font-size:26px;font-weight:800"></div>
     <div class="big" id="endBig"></div>
-    <div id="endSub" style="opacity:.8;margin-bottom:12px"></div>
+    <div id="endSub" style="opacity:.8;margin-bottom:6px"></div>
+    <div class="status" id="saveStatus"></div>
     <button class="btn a" id="againBtn">🔁 שחקו שוב</button>
+    <button class="btn b" id="endBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
     <button class="btn c" data-home>🏠 לתפריט הראשי</button>
   </div>
 </section>
 
 <div class="toast" id="toast"></div>
 
+<script src="firebase-config.js"></script>
 <script>
 (() => {
   /* ================= Deck: finite projective plane of order 7 ================= */
@@ -291,9 +347,9 @@
   function shake(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
   function flashOk(el){ el.classList.add("flash-ok"); setTimeout(() => el.classList.remove("flash-ok"), 250); }
   const BEST_KEY = "dobble_best_solo";
+  const NICK_KEY = "double_nick";
   const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
-  function updateBestLabel(){ const b = getBest(); $("bestLabel").textContent = b ? `🏅 שיא אישי: ${b}` : ""; }
-  updateBestLabel();
+  function updateBestLabel(){ const b = getBest(); $("bestLabel").textContent = b ? `🏅 השיא שלך: ${b}` : ""; }
   function confetti(){
     const colors = ["#ff5fa2","#6a5cff","#00b3a4","#ffd23f","#ff7a00","#2ecc71"];
     for (let i = 0; i < 80; i++){
@@ -305,6 +361,99 @@
       c.style.animationDelay = Math.random() * .6 + "s";
       document.body.appendChild(c);
       setTimeout(() => c.remove(), 4500);
+    }
+  }
+
+  /* ================= Nickname ================= */
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch {} }
+  };
+  let nick = store.get(NICK_KEY) || "";
+  // 2–16 characters: letters (any language), digits, spaces, _ . -
+  const NICK_RE = /^[\p{L}\p{N} _.\-]{2,16}$/u;
+  function cleanNick(v){ return v.replace(/\s+/g, " ").trim(); }
+
+  /* ================= Firebase (anonymous auth + Firestore) ================= */
+  // The page works without Firebase too: then the best score is kept only in
+  // this browser and the leaderboard shows a short explanation.
+  const FB_VER = "10.12.2";
+  const LB = "leaderboard";            // one document per player: leaderboard/{uid}
+  let fb = null;                       // { db, uid, fs }
+  let fbReady = null;                  // promise
+  const fbConfigured = () => {
+    const c = window.FIREBASE_CONFIG;
+    return !!(c && c.apiKey && !/^YOUR_/.test(c.apiKey));
+  };
+  function connect(){
+    if (fbReady) return fbReady;
+    if (!fbConfigured()) return (fbReady = Promise.resolve(null));
+    const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+    fbReady = (async () => {
+      const [app, auth, fs] = await Promise.all([
+        import(base + "firebase-app.js"),
+        import(base + "firebase-auth.js"),
+        import(base + "firebase-firestore.js")
+      ]);
+      const a = app.initializeApp(window.FIREBASE_CONFIG);
+      const au = auth.getAuth(a);
+      // Anonymous sign-in: no e-mail, no password, no personal details.
+      // The same browser keeps the same anonymous user between visits.
+      const cred = await auth.signInAnonymously(au);
+      fb = { db: fs.getFirestore(a), uid: cred.user.uid, fs };
+      return fb;
+    })().catch(err => { console.error("Firebase:", err); fbReady = null; throw err; });
+    return fbReady;
+  }
+  let cloudBest = null; // this player's best score in Firestore, once known
+  async function loadMyBest(){
+    if (!fb) return;
+    const snap = await fb.fs.getDoc(fb.fs.doc(fb.db, LB, fb.uid));
+    cloudBest = snap.exists() ? snap.data().score : null;
+    if (cloudBest !== null && cloudBest > getBest()) store.set(BEST_KEY, cloudBest);
+    updateBestLabel();
+  }
+  // Save the player's best score and current nickname. Returns the best score.
+  async function saveScore(score){
+    await connect();
+    if (!fb) return null;
+    const ref = fb.fs.doc(fb.db, LB, fb.uid);
+    const snap = await fb.fs.getDoc(ref);
+    const old = snap.exists() ? snap.data() : null;
+    const best = Math.max(score, old ? old.score : 0);
+    if (!old || score > old.score || old.nickname !== nick){
+      await fb.fs.setDoc(ref, { nickname: nick, score: best, updatedAt: fb.fs.serverTimestamp() });
+    }
+    cloudBest = best;
+    return { best, improved: !old || score > old.score };
+  }
+  async function showBoard(){
+    show("board");
+    const list = $("lbList"), st = $("lbStatus");
+    list.innerHTML = "";
+    if (!fbConfigured()){
+      st.textContent = "לוח המובילים עוד לא מחובר ל-Firebase (חסרים פרטי פרויקט בקובץ firebase-config.js).";
+      return;
+    }
+    st.textContent = "טוען...";
+    try {
+      await connect();
+      const q = fb.fs.query(fb.fs.collection(fb.db, LB), fb.fs.orderBy("score", "desc"), fb.fs.limit(10));
+      const snap = await fb.fs.getDocs(q);
+      st.textContent = snap.empty ? "עוד אין תוצאות – היו הראשונים!" : "10 התוצאות הטובות ביותר (שחקן יחיד, 60 שניות)";
+      let rank = 0;
+      snap.forEach(d => {
+        const data = d.data(), li = document.createElement("li");
+        rank++;
+        if (d.id === fb.uid) li.className = "me";
+        const medal = ["🥇","🥈","🥉"][rank - 1];
+        for (const [cls, txt] of [["rank", medal || rank], ["name", data.nickname], ["pts", data.score]]){
+          const sp = document.createElement("span"); sp.className = cls; sp.textContent = txt; li.appendChild(sp);
+        }
+        list.appendChild(li);
+      });
+    } catch (e){
+      st.textContent = "לא הצלחנו לטעון את לוח המובילים. בדקו את החיבור לאינטרנט ונסו שוב.";
     }
   }
 
@@ -362,7 +511,7 @@
   function endSolo(){
     solo.running = false; clearTimers();
     const prev = getBest(), rec = solo.score > prev;
-    if (rec) try { localStorage.setItem(BEST_KEY, solo.score); } catch {}
+    if (rec) store.set(BEST_KEY, solo.score);
     updateBestLabel();
     $("endIcon").textContent = rec ? "🏆" : (solo.score >= 10 ? "🎉" : "⏰");
     $("endTitle").textContent = rec ? "שיא אישי חדש!" : "נגמר הזמן!";
@@ -370,6 +519,18 @@
     $("endSub").textContent = rec ? (prev ? `השיא הקודם היה ${prev}` : "השיא הראשון שלכם!") : `השיא שלכם: ${getBest()}`;
     if (rec) confetti();
     sfx.win();
+    $("endBoard").hidden = false;
+    const st = $("saveStatus");
+    if (!fbConfigured()){
+      st.textContent = "";
+    } else {
+      st.textContent = "שומר את התוצאה...";
+      const score = solo.score;
+      saveScore(score).then(r => {
+        if (mode !== "solo") return;
+        st.textContent = r && r.improved ? "✓ התוצאה נשמרה בלוח המובילים" : "✓ השיא שלך בלוח המובילים עדיין " + (r ? r.best : "");
+      }).catch(() => { st.textContent = "לא הצלחנו לשמור את התוצאה (אין חיבור?)"; });
+    }
     show("end");
   }
 
@@ -435,6 +596,8 @@
     $("endBig").textContent = `שחקן ${p + 1}!`;
     $("endBig").style.color = p === 0 ? "var(--p1)" : "var(--p2)";
     $("endSub").textContent = `תוצאה סופית: ${duo.s[0]} – ${duo.s[1]}`;
+    $("saveStatus").textContent = "";
+    $("endBoard").hidden = true;
     confetti(); sfx.win();
     show("end");
   }
@@ -446,8 +609,35 @@
   document.querySelectorAll("[data-home]").forEach(b => b.onclick = () => {
     clearTimers(); solo.running = false; duo.running = false;
     $("endBig").style.color = "";
-    updateBestLabel(); show("menu");
+    goMenu();
   });
+  function goMenu(){
+    $("hello").textContent = `שלום, ${nick}! 👋`;
+    updateBestLabel(); show("menu");
+  }
+  $("nick").value = nick;
+  $("nickForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const v = cleanNick($("nick").value);
+    if (!NICK_RE.test(v)){
+      $("nickErr").textContent = "כינוי של 2–16 תווים: אותיות, ספרות, רווח, נקודה, מקף או קו תחתון.";
+      return;
+    }
+    $("nickErr").textContent = "";
+    nick = v; store.set(NICK_KEY, v);
+    ac();
+    if (fbConfigured()){
+      const btn = $("enterBtn"); btn.disabled = true; btn.textContent = "מתחבר...";
+      try { await connect(); await loadMyBest(); }
+      catch { toast("אין חיבור ללוח המובילים – אפשר לשחק בכל זאת", "#fff"); }
+      btn.disabled = false; btn.textContent = "בואו נשחק!";
+    }
+    goMenu();
+  });
+  $("changeNick").onclick = () => { $("nick").value = nick; show("welcome"); };
+  $("openBoard").onclick = showBoard;
+  $("endBoard").onclick = showBoard;
+
   addEventListener("resize", () => { if (mode === "duo") applyFlip(); });
 })();
 </script>
