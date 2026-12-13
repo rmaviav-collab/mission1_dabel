@@ -215,7 +215,7 @@
 <section id="menu" class="screen">
   <div class="panel">
     <h1>דאבל!</h1>
-    <p class="hello" id="hello"></p>
+    <p class="hello" id="hello">אז איך תרצו לשחק?</p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
     <button class="btn d" id="openBot">🤖 נגד שחקן ממוחשב<small>מי מסיים ראשון את הערימה?</small></button>
     <button class="btn e" id="openOnline">🌐 שני שחקנים – אונליין<small>כל אחד מהמכשיר שלו, עם קוד חדר</small></button>
@@ -959,7 +959,6 @@
     goMenu();
   });
   function goMenu(){
-    $("hello").textContent = `שלום, ${nick}! 👋`;
     updateBestLabel(); show("menu");
   }
   $("nick").value = nick;
