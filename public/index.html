@@ -637,6 +637,11 @@
     const b = $("oppBubble"); b.textContent = text; b.classList.add("show");
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove("show"), ms);
   }
+  // A computer player's reaction, after a short human-like pause
+  function sayLater(text){
+    const t = setTimeout(() => { if (race.running) say(text); }, 400 + Math.random() * 500);
+    timers.push(t);
+  }
   function racePick(sym){
     if (!race.running || race.locked || race.busy) return;
     ac();
@@ -695,10 +700,11 @@
   }
 
   /* ---------- vs a computer player (medium level, human-like) ---------- */
-  // Each search takes a different time (log-normal around ~3.4 s), the first
-  // rounds are a bit slower (warming up), it gets slightly faster as the game
-  // goes on, and sometimes it taps a wrong symbol and pays the 1.2 s penalty.
-  const BOT = { base: 3400, spread: .35, min: 1400, max: 7000, miss: .12, warmup: 800 };
+  // Each search takes a different time (log-normal around ~5.5 s, never under
+  // 3 s), the first rounds are slower (warming up), it gets a little faster as
+  // the game goes on, and sometimes it taps a wrong symbol and pays the 1.2 s
+  // penalty. Its reactions come after a short, human pause.
+  const BOT = { base: 5500, spread: .3, min: 3000, max: 10000, miss: .15, warmup: 1500, learn: .99 };
   const BOT_NAMES = ["נועם","מאיה","יואב","תמר","איתי","שירה","עומר","ליה","אריאל","יעל","דניאל","עדי"];
   let botBase = BOT.base, botDue = 0;
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -718,13 +724,13 @@
     if (!race.running) return;
     const c = $("raceO"); shake(c); c.classList.add("locked");
     setTimeout(() => c.classList.remove("locked"), 1200);
-    say(pick(["😅 אופס","🙈","😬 טעיתי"]));
+    sayLater(pick(["😅 אופס","🙈","😬 טעיתי"]));
   }
   function botPlays(){
     race.busy = true;
     theyPlaced();
-    botBase *= .985;
-    if (Math.random() < .35) say(pick(["😎","🎯 יש!","💪","⚡"]));
+    botBase *= BOT.learn;
+    if (Math.random() < .35) sayLater(pick(["😎","🎯 יש!","💪","⚡"]));
     if (race.opp >= PILE) return timers.push(setTimeout(() => raceEnd(false, `${race.oppName} סיים/ה ראשון/ה`, `נשארו לך ${left(PILE - race.me)} – נסו שוב!`), 600));
     timers.push(setTimeout(() => { raceShow(["B", "O"]); botPlan(); }, 450));
   }
@@ -732,8 +738,8 @@
     const close = botDue - Date.now() < 700;
     clearTimers();
     iPlaced();
-    if (close) say(pick(["😮 כמעט!","😤 הקדמת אותי!"]));
-    else if (Math.random() < .15) say(pick(["👏","😯 מהר!"]));
+    if (close) sayLater(pick(["😮 כמעט!","😤 הקדמת אותי!"]));
+    else if (Math.random() < .15) sayLater(pick(["👏","😯 מהר!"]));
     if (race.me >= PILE) return timers.push(setTimeout(() => raceEnd(true, `ניצחת את ${race.oppName}!`, "סיימת את כל הקלפים ראשון/ה"), 600));
     timers.push(setTimeout(() => { raceShow(["A", "B"]); botPlan(); }, 450));
   }
