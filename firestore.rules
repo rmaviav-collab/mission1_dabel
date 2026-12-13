@@ -35,8 +35,9 @@ service cloud.firestore {
     }
 
     // Online games: rooms/{code}, a 5-character room code.
-    // Holds the two anonymous ids, their nicknames, the scores and a seed
-    // that decides which cards appear in each round.
+    // Holds the two anonymous ids, their nicknames, how many cards each
+    // player has placed (hostScore / guestScore, out of 12), who placed last,
+    // and a seed that decides the deal.
     match /rooms/{code} {
       function signedIn() { return request.auth != null; }
       function me() { return request.auth.uid; }
@@ -50,9 +51,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && code.matches('^[A-Z2-9]{5}$')
         && request.resource.data.keys().hasOnly(['host','hostNick','guest','guestNick','status','round',
-                                                 'hostScore','guestScore','winner','leftBy','seed','createdAt'])
+                                                 'hostScore','guestScore','last','winner','leftBy','seed','createdAt'])
         && request.resource.data.keys().hasAll(['host','hostNick','guest','guestNick','status','round',
-                                                'hostScore','guestScore','winner','leftBy','seed','createdAt'])
+                                                'hostScore','guestScore','last','winner','leftBy','seed','createdAt'])
         && request.resource.data.host == me()
         && okNick(request.resource.data.hostNick)
         && request.resource.data.guest == null
@@ -61,6 +62,7 @@ service cloud.firestore {
         && request.resource.data.round == 0
         && request.resource.data.hostScore == 0
         && request.resource.data.guestScore == 0
+        && request.resource.data.last == null
         && request.resource.data.winner == null
         && request.resource.data.leftBy == null
         && request.resource.data.seed is int
@@ -77,8 +79,9 @@ service cloud.firestore {
           && request.resource.data.status == 'playing';
       }
 
-      // Point: a player in the room adds exactly 1 to their own score and
-      // moves to the next round. Reaching 15 ends the game with them as winner.
+      // Move: a player in the room places one card (adds exactly 1 to their
+      // own count), is recorded as the last to place, and the round advances.
+      // Placing the 12th card ends the game with them as winner.
       function isPoint() {
         let o = resource.data;
         let d = request.resource.data;
@@ -86,11 +89,12 @@ service cloud.firestore {
         let guestScored = me() == o.guest && d.guestScore == o.guestScore + 1 && d.hostScore == o.hostScore;
         let myScore = hostScored ? d.hostScore : d.guestScore;
         return o.status == 'playing'
-          && changed().hasOnly(['round','hostScore','guestScore','status','winner'])
+          && changed().hasOnly(['round','hostScore','guestScore','last','status','winner'])
           && d.round == o.round + 1
+          && d.last == me()
           && (hostScored || guestScored)
-          && ((myScore < 15 && d.status == 'playing' && d.winner == null)
-              || (myScore == 15 && d.status == 'done' && d.winner == me()));
+          && ((myScore < 12 && d.status == 'playing' && d.winner == null)
+              || (myScore == 12 && d.status == 'done' && d.winner == me()));
       }
 
       // Leave: a player in the room ends it.

@@ -73,15 +73,19 @@
   .wait-dots::after{content:"";animation:dots 1.2s steps(4) infinite}
   @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
   .pill.me{color:var(--p1)}.pill.opp{color:#e63946}
+  #race .pill{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
   .sym.mine{filter:drop-shadow(0 0 6px #2ecc71) drop-shadow(0 0 2px #2ecc71)}
   .sym.theirs{animation:pop .45s ease;filter:drop-shadow(0 0 6px #e63946) drop-shadow(0 0 2px #e63946)}
   .card.flash-bad{box-shadow:0 0 0 10px #e63946,0 14px 40px rgba(0,0,0,.25)}
   .bot{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15);white-space:nowrap}
   .bot:empty{display:none}
-  #race .board{flex-direction:row}
+  #race .board{flex-direction:row;padding-top:80px}
+  #race .card::before{content:attr(data-label);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+    white-space:nowrap;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+  #race .card.pile{box-shadow:0 7px 0 -1px #e9e4ff,0 7px 0 2px var(--bc),0 14px 0 -1px #e9e4ff,0 14px 0 2px var(--bc),0 22px 40px rgba(0,0,0,.25)}
   @media (max-aspect-ratio: 1/1){
-    #race .board{flex-direction:column;gap:16px}
-    #race .card{--size:min(80vw,38vh,460px)}
+    #race .board{flex-direction:column;gap:52px;padding-top:96px}
+    #race .card{--size:min(78vw,34vh,460px)}
   }
 
   /* ---------- HUD ---------- */
@@ -148,7 +152,7 @@
       <li>מצאו אותו ולחצו עליו – כל התאמה שווה נקודה.</li>
       <li>טעות? הקלף ננעל לרגע קצר 😬</li>
       <li><b>שחקן יחיד:</b> כמה שיותר התאמות ב-60 שניות. התוצאה נכנסת ללוח המובילים.</li>
-      <li><b>נגד המחשב:</b> שניכם רואים את אותם קלפים – מי שמוצא ראשון מקבל נקודה. הראשון ל-15 מנצח.</li>
+      <li><b>נגד המחשב:</b> לכל אחד ערימה של 12 קלפים ובאמצע קלף אחד. מצאו את הסמל המשותף לקלף שלכם ולקלף שבאמצע – והקלף שלכם עובר לאמצע. מי שמסיים ראשון את הערימה מנצח.</li>
       <li><b>אונליין:</b> אותו דבר מול חבר או חברה, כל אחד מהמכשיר שלו, עם קוד חדר.</li>
     </ol>
     <form id="nickForm" novalidate>
@@ -177,7 +181,7 @@
     <h1>דאבל!</h1>
     <p class="hello" id="hello"></p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
-    <button class="btn d" id="openBot">🤖 נגד המחשב<small>מי מוצא ראשון? הראשון ל-15 מנצח</small></button>
+    <button class="btn d" id="openBot">🤖 נגד המחשב<small>מי מסיים ראשון את הערימה?</small></button>
     <button class="btn e" id="openOnline">🌐 שני שחקנים – אונליין<small>כל אחד מהמכשיר שלו, עם קוד חדר</small></button>
     <button class="btn b" id="openBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
     <div class="best" id="bestLabel"></div>
@@ -190,7 +194,7 @@
   <div class="panel">
     <h2 style="margin:0 0 6px">🌐 משחק אונליין</h2>
     <div id="lobbyMain">
-      <p class="sub" style="margin-bottom:10px">אחד יוצר חדר ושולח את הקוד, השני מצטרף איתו. שניכם רואים את אותם קלפים – מי שמוצא ראשון מקבל נקודה. הראשון ל-15 מנצח.</p>
+      <p class="sub" style="margin-bottom:10px">אחד יוצר חדר ושולח את הקוד, השני מצטרף איתו. לכל אחד ערימה של 12 קלפים – מי שמסיים ראשון מנצח.</p>
       <button class="btn e" id="createRoom">➕ יצירת חדר חדש</button>
       <div class="or">או הצטרפות לחדר קיים</div>
       <form class="row" id="joinForm" novalidate>
@@ -555,55 +559,62 @@
     show("end");
   }
 
-  const WIN = 15; // points needed to win against the computer or online
-  /* ================= Race: two players, same two cards ================= */
-  // Used by "vs computer" and "online". Both players see the same pair of
-  // cards; whoever taps the shared symbol first gets the point.
-  const race = { kind: null, me: 0, opp: 0, a: null, b: null, locked: false, busy: false, running: false, oppName: "" };
+  /* ================= Race: pile against pile ================= */
+  // Used by "vs computer" and "online". Each player has a pile of PILE cards
+  // and there is one card in the middle. Find the symbol your top card shares
+  // with the middle card: tap it and your card goes onto the middle. The
+  // first to place all their cards wins.
+  const PILE = 12;
+  const race = { kind: null, me: 0, opp: 0, mine: [], center: null, a: null, b: null,
+                 locked: false, busy: false, running: false, oppName: "" };
+  let lockTimer = null;
+  const left = n => n === 1 ? "קלף אחד" : `${n} קלפים`;
   function raceHud(){
-    $("raceMe").textContent = `${nick}: ${race.me}`;
-    $("raceOpp").textContent = `${race.oppName}: ${race.opp}`;
+    // cards left in each pile
+    $("raceMe").textContent = `🃏 ${PILE - race.me} · ${nick}`;
+    $("raceOpp").textContent = `🃏 ${PILE - race.opp} · ${race.oppName}`;
   }
-  function raceShow(a, b){
-    race.a = a; race.b = b; race.busy = false; race.locked = false;
-    ["raceA","raceB"].forEach(id => $(id).classList.remove("locked"));
-    renderCard($("raceA"), a, racePick);
-    renderCard($("raceB"), b, racePick);
+  // a = my top card, b = the middle card
+  function raceShow(changed = "both"){
+    race.a = race.mine[race.me]; race.b = race.center; race.busy = false;
+    if (changed !== "center") renderCard($("raceA"), race.a, racePick);
+    if (changed !== "mine") renderCard($("raceB"), race.b, racePick);
+    $("raceA").dataset.label = `הקלף שלך · נשארו ${left(PILE - race.me)}`;
+    $("raceB").dataset.label = "הקלף באמצע";
+    $("raceA").classList.toggle("pile", PILE - race.me > 1);
   }
-  // Highlight the shared symbol of the current pair. who: "me" | "opp"
-  function raceMark(who){
+  function flash(id, cls){ const c = $(id); c.classList.add(cls); setTimeout(() => c.classList.remove(cls), 300); }
+  function markMine(){
     const sym = common(DECK[race.a], DECK[race.b]);
-    document.querySelectorAll(`#race .sym[data-sym="${sym}"]`).forEach(s => s.classList.add(who === "me" ? "mine" : "theirs", "hit"));
-    ["raceA","raceB"].forEach(id => {
-      const c = $(id), cls = who === "me" ? "flash-ok" : "flash-bad";
-      c.classList.add(cls); setTimeout(() => c.classList.remove(cls), 300);
-    });
+    document.querySelectorAll(`#race .sym[data-sym="${sym}"]`).forEach(s => s.classList.add("mine", "hit"));
+    flash("raceA", "flash-ok"); flash("raceB", "flash-ok");
   }
   function racePick(sym){
     if (!race.running || race.locked || race.busy) return;
     ac();
     if (sym === common(DECK[race.a], DECK[race.b])){
       race.busy = true;
-      if (race.kind === "bot") botLose(); else onlineClaim();
+      if (race.kind === "bot") botMeMatch(); else onlineClaim();
     } else {
       sfx.bad();
       race.locked = true;
       ["raceA","raceB"].forEach(id => { const c = $(id); shake(c); c.classList.add("locked"); });
-      timers.push(setTimeout(() => {
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => {
         race.locked = false;
         ["raceA","raceB"].forEach(id => $(id).classList.remove("locked"));
-      }, 1200));
+      }, 1200);
     }
   }
-  function raceStart(kind, oppName){
-    clearTimers(); mode = kind;
-    Object.assign(race, { kind, me: 0, opp: 0, locked: false, busy: false, running: true, oppName });
+  function raceStart(kind, oppName, mine, center){
+    clearTimers(); clearTimeout(lockTimer); mode = kind;
+    Object.assign(race, { kind, me: 0, opp: 0, mine, center, locked: false, busy: false, running: true, oppName });
     ["raceA","raceB"].forEach(id => $(id).classList.remove("locked","shake"));
     $("raceInfo").textContent = "";
-    raceHud(); show("race");
+    raceHud(); show("race"); raceShow();
   }
   function raceEnd(iWon, title, sub){
-    race.running = false; clearTimers();
+    race.running = false; clearTimers(); clearTimeout(lockTimer);
     $("endIcon").textContent = iWon ? "🏆" : "💪";
     $("endTitle").textContent = title;
     $("endBig").textContent = `${race.me} – ${race.opp}`;
@@ -614,65 +625,73 @@
     if (iWon){ confetti(); sfx.win(); } else sfx.bad();
     show("end");
   }
+  // I placed my top card on the middle
+  function iPlaced(){
+    markMine(); sfx.ok();
+    race.center = race.a; race.me++; raceHud();
+  }
+  // The opponent placed their card (index card) on the middle
+  function theyPlaced(card){
+    race.center = card; race.opp++; raceHud();
+    flash("raceB", "flash-bad"); sfx.bad();
+  }
 
-  /* ---------- vs computer ---------- */
-  // Medium difficulty: how long the computer needs to find the symbol (ms),
-  // and the chance that it "taps" a wrong symbol first and pays the 1.2 s penalty.
+  /* ---------- vs computer (medium level) ---------- */
+  // How long the computer needs to find its match (ms), and the chance that
+  // it taps a wrong symbol first and pays the 1.2 s penalty.
   const BOT = { min: 2600, max: 4600, miss: .12 };
-  function botRound(){
-    const [a, b] = drawDistinct(2);
-    raceShow(a, b);
-    const L = BOT;
-    let t = L.min + Math.random() * (L.max - L.min);
-    const missed = Math.random() < L.miss;
-    if (missed){
-      timers.push(setTimeout(() => { if (race.running && race.a === a) $("raceInfo").textContent = "🤖 המחשב טעה! ⛔"; }, t * .6));
+  let botPile = [];
+  function botPlan(){
+    clearTimers();
+    let t = BOT.min + Math.random() * (BOT.max - BOT.min);
+    $("raceInfo").textContent = "🤖 המחשב מחפש...";
+    if (Math.random() < BOT.miss){
+      timers.push(setTimeout(() => { if (race.running) $("raceInfo").textContent = "🤖 המחשב טעה! ⛔"; }, t * .6));
       t += 1200;
     }
-    $("raceInfo").textContent = "🤖 המחשב מחפש...";
-    const r = race.a;
-    timers.push(setTimeout(() => { if (race.running && race.a === r && !race.busy) botWin(); }, t));
+    timers.push(setTimeout(() => { if (race.running && !race.busy) botPlays(); }, t));
   }
-  function botWin(){
-    race.busy = true; race.opp++; raceHud();
-    raceMark("opp"); sfx.bad();
-    $("raceInfo").textContent = "🤖 המחשב מצא!";
-    raceNext();
+  function botPlays(){
+    race.busy = true;
+    theyPlaced(botPile[race.opp]);
+    $("raceInfo").textContent = "🤖 המחשב הניח קלף!";
+    if (race.opp >= PILE) return timers.push(setTimeout(() => raceEnd(false, "המחשב סיים ראשון", `נשארו לך ${left(PILE - race.me)} – נסו שוב!`), 600));
+    timers.push(setTimeout(() => { raceShow("center"); botPlan(); }, 450));
   }
-  function botLose(){
-    race.me++; raceHud();
-    raceMark("me"); sfx.ok();
-    $("raceInfo").textContent = "";
-    raceNext();
-  }
-  function raceNext(){
+  function botMeMatch(){
     clearTimers();
-    if (race.me >= WIN) return timers.push(setTimeout(() => raceEnd(true, "ניצחת את המחשב!", ""), 500));
-    if (race.opp >= WIN) return timers.push(setTimeout(() => raceEnd(false, "המחשב ניצח הפעם", "נסו שוב!"), 500));
-    timers.push(setTimeout(botRound, 650));
+    iPlaced();
+    if (race.me >= PILE) return timers.push(setTimeout(() => raceEnd(true, "ניצחת את המחשב!", "סיימת את כל הקלפים ראשון/ה"), 600));
+    timers.push(setTimeout(() => { raceShow(); botPlan(); }, 450));
   }
   function startBot(){
-    raceStart("bot", "🤖 המחשב");
-    botRound();
+    const d = shuffle([...DECK.keys()]);
+    botPile = d.slice(1 + PILE, 1 + 2 * PILE);
+    raceStart("bot", "המחשב", d.slice(1, 1 + PILE), d[0]);
+    botPlan();
   }
 
   /* ---------- online (Firestore room) ---------- */
-  // rooms/{CODE}: host, guest, nicknames, status, round, both scores, seed.
-  // The cards of each round come from the seed, so both devices show the
-  // same pair without sending it. A point is claimed in a transaction that
-  // only succeeds if the round has not been won yet.
+  // rooms/{CODE}: host, guest, nicknames, status, round, cards placed by each
+  // player (hostScore / guestScore), who placed last, and a seed. The seed
+  // decides the deal: the first middle card and both piles. So both devices
+  // know every card without sending them. A move is claimed in a transaction
+  // that only succeeds if nobody moved first.
   const ROOMS = "rooms";
   const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const room = { code: null, isHost: false, unsub: null, round: -1, data: null };
+  const room = { code: null, isHost: false, unsub: null, round: -1, data: null, deal: null };
   function rng(seed){ // mulberry32
     return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  function pairFor(seed, round){
-    const r = rng(seed + round * 7919);
-    const a = r() * DECK.length | 0;
-    let b = r() * (DECK.length - 1) | 0; if (b >= a) b++;
-    return [a, b];
+  function dealFor(seed){
+    const r = rng(seed), d = [...DECK.keys()];
+    for (let i = d.length - 1; i > 0; i--){ const j = r() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; }
+    return { center: d[0], host: d.slice(1, 1 + PILE), guest: d.slice(1 + PILE, 1 + 2 * PILE) };
+  }
+  function centerOf(d, deal){
+    if (!d.last) return deal.center;
+    return d.last === d.host ? deal.host[d.hostScore - 1] : deal.guest[d.guestScore - 1];
   }
   function lobbyMsg(t){ $("lobbyErr").textContent = t || ""; }
   function lobbyReset(){
@@ -695,7 +714,7 @@
         const ok = await fs.runTransaction(db, async tx => {
           if ((await tx.get(ref)).exists()) return false;
           tx.set(ref, { host: uid, hostNick: nick, guest: null, guestNick: null, status: "waiting",
-            round: 0, hostScore: 0, guestScore: 0, winner: null, leftBy: null,
+            round: 0, hostScore: 0, guestScore: 0, last: null, winner: null, leftBy: null,
             seed: Math.random() * 2147483647 | 0, createdAt: fs.serverTimestamp() });
           return true;
         });
@@ -746,25 +765,29 @@
       if (d.status === "waiting") return;
       // playing / done
       if (mode !== "online"){
-        raceStart("online", room.isHost ? d.guestNick : d.hostNick);
+        room.deal = dealFor(d.seed);
+        raceStart("online", room.isHost ? d.guestNick : d.hostNick,
+                  room.isHost ? room.deal.host : room.deal.guest, centerOf(d, room.deal));
+        race.me = d[myKey]; race.opp = d[oppKey]; raceHud(); raceShow();
         room.round = d.round;
-        raceShow(...pairFor(d.seed, d.round));
         return;
       }
       if (d.round !== room.round){
         const iScored = d[myKey] > race.me;
+        if (iScored) iPlaced();
+        else { theyPlaced(centerOf(d, room.deal)); toast(`${race.oppName} הניח/ה קלף`, "#ffd6da"); }
         race.me = d[myKey]; race.opp = d[oppKey]; raceHud();
-        raceMark(iScored ? "me" : "opp");
-        if (iScored) sfx.ok(); else { sfx.bad(); toast(`נקודה ל${race.oppName}`, "#ffd6da"); }
+        race.center = centerOf(d, room.deal);
         room.round = d.round;
         if (d.status === "done"){
           const won = d.winner === fb.uid;
           stopListening();
-          timers.push(setTimeout(() => raceEnd(won, won ? "ניצחת!" : `${race.oppName} ניצח/ה`, "משחק אונליין"), 600));
+          timers.push(setTimeout(() => raceEnd(won, won ? "ניצחת!" : `${race.oppName} סיים/ה ראשון/ה`,
+            won ? "סיימת את כל הקלפים ראשון/ה" : `נשארו לך ${left(PILE - race.me)}`), 600));
           return;
         }
         race.busy = true;
-        timers.push(setTimeout(() => raceShow(...pairFor(d.seed, d.round)), 550));
+        timers.push(setTimeout(() => raceShow(iScored ? "both" : "center"), 450));
       }
     }, () => { if (mode === "online") raceEnd(false, "החיבור למשחק נותק", ""); });
   }
@@ -776,8 +799,8 @@
       await fs.runTransaction(db, async tx => {
         const d = (await tx.get(ref)).data();
         if (d.status !== "playing" || d.round !== r) return; // the other player was faster
-        const s = d[key] + 1, upd = { round: r + 1, [key]: s };
-        if (s >= WIN){ upd.status = "done"; upd.winner = uid; }
+        const s = d[key] + 1, upd = { round: r + 1, [key]: s, last: uid };
+        if (s >= PILE){ upd.status = "done"; upd.winner = uid; }
         tx.update(ref, upd);
       });
     } catch { race.busy = false; } // the other player won this round first
