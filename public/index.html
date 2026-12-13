@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דאבל – מצאו את הזוג!</title>
-<meta name="claude:search" content="משחק דאבל (Spot It) בעברית: מוצאים את הסמל המשותף בין שני קלפים עגולים מלאים באימוג׳ים. מסך פתיחה עם הוראות ובחירת כינוי, מצב שחקן יחיד מול שעון של 60 שניות עם לוח מובילים, ומצב שני שחקנים על מסך אחד עד 15 נקודות. עיצוב צבעוני עם צלילים ואנימציות.">
+<meta name="claude:search" content="משחק דאבל (Spot It) בעברית: מוצאים את הסמל המשותף בין שני קלפים עגולים מלאים באימוג׳ים. מסך פתיחה עם הוראות ובחירת כינוי, שחקן יחיד מול שעון של 60 שניות עם לוח מובילים, משחק נגד המחשב, ומשחק אונליין בין שני מכשירים עם קוד חדר. עיצוב צבעוני עם צלילים ואנימציות.">
 <style>
   :root{
     --bg1:#6a5cff; --bg2:#ff5fa2; --ink:#22223b; --card:#fff;
@@ -63,7 +63,6 @@
   .btn:disabled{opacity:.6;cursor:wait}
   .btn.d{background:linear-gradient(90deg,#7b2ff7,#c13cff)}
   .btn.e{background:linear-gradient(90deg,#00a6fb,#0582ca)}
-  .btn.easy{background:#2ecc71}.btn.mid{background:#ff9f1c}.btn.hard{background:#e63946}
   .row{display:flex;gap:10px;align-items:stretch}
   .row input{flex:1;min-width:0}
   .row .btn{width:auto;margin:0;white-space:nowrap}
@@ -117,21 +116,9 @@
   .card.flash-ok{box-shadow:0 0 0 10px var(--ok),0 14px 40px rgba(0,0,0,.25)}
   .card.enter{animation:enter .3s ease}
   @keyframes enter{from{transform:scale(.6) rotate(-30deg);opacity:0}}
-  .card.flip{transform:rotate(180deg)}
-  .card.flip.shake{animation:shakeflip .4s}
-  @keyframes shakeflip{0%,100%{transform:rotate(180deg)}20%,60%{transform:rotate(180deg) translateX(-12px)}40%,80%{transform:rotate(180deg) translateX(12px)}}
-
-  /* ---------- 2P ---------- */
-  #duo .board{gap:clamp(10px,2.5vw,30px)}
-  #duo .card{--size:min(30vw,62vh,380px)}
-  .pwrap{display:flex;flex-direction:column;align-items:center;gap:10px}
-  .ptag{font-weight:800;font-size:20px;color:#fff;padding:6px 16px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-  .ptag.p1{background:var(--p1)}.ptag.p2{background:var(--p2)}
-  .center-label{color:#fff;font-weight:700;opacity:.9;text-align:center;font-size:15px}
-  .flipwrap{transform:none}
-
   .toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);opacity:0;pointer-events:none;
-    font-size:clamp(30px,8vw,64px);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.35);transition:all .25s;z-index:20}
+    font-size:clamp(24px,6vw,52px);font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.35);transition:all .25s;z-index:20;
+    width:max-content;max-width:90vw;text-align:center;line-height:1.2;background:rgba(34,34,59,.55);padding:12px 22px;border-radius:22px}
   .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 
   /* ---------- end ---------- */
@@ -145,13 +132,6 @@
   @media (max-aspect-ratio: 1/1){
     #solo .board{flex-direction:column;gap:16px}
     #solo .card{--size:min(80vw,40vh,460px)}
-    #duo .board{flex-direction:column;gap:8px;padding-top:56px}
-    #duo .card{--size:min(70vw,27vh,360px)}
-    #duo .pwrap{flex-direction:row;gap:12px}
-    #duo .pwrap.top{flex-direction:row-reverse;order:-1}
-    #duo .pwrap:not(.top):not(.mid){order:2}
-    #duo .pwrap.top .ptag{transform:rotate(180deg)}
-    .ptag{font-size:15px;writing-mode:horizontal-tb}
   }
 </style>
 </head>
@@ -168,7 +148,8 @@
       <li>מצאו אותו ולחצו עליו – כל התאמה שווה נקודה.</li>
       <li>טעות? הקלף ננעל לרגע קצר 😬</li>
       <li><b>שחקן יחיד:</b> כמה שיותר התאמות ב-60 שניות. התוצאה נכנסת ללוח המובילים.</li>
-      <li><b>שני שחקנים:</b> כל אחד מחפש את הסמל המשותף לקלף שלו ולקלף האמצעי. הראשון ל-15 מנצח.</li>
+      <li><b>נגד המחשב:</b> שניכם רואים את אותם קלפים – מי שמוצא ראשון מקבל נקודה. הראשון ל-15 מנצח.</li>
+      <li><b>אונליין:</b> אותו דבר מול חבר או חברה, כל אחד מהמכשיר שלו, עם קוד חדר.</li>
     </ol>
     <form id="nickForm" novalidate>
       <label class="nick" for="nick">בחרו כינוי</label>
@@ -196,24 +177,11 @@
     <h1>דאבל!</h1>
     <p class="hello" id="hello"></p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
-    <button class="btn d" id="openBot">🤖 נגד המחשב<small>שלוש רמות קושי – הראשון ל-15 מנצח</small></button>
-    <button class="btn b" id="startDuo">👥 שני שחקנים – אותו מכשיר<small>ראש בראש על מסך אחד</small></button>
+    <button class="btn d" id="openBot">🤖 נגד המחשב<small>מי מוצא ראשון? הראשון ל-15 מנצח</small></button>
     <button class="btn e" id="openOnline">🌐 שני שחקנים – אונליין<small>כל אחד מהמכשיר שלו, עם קוד חדר</small></button>
     <button class="btn b" id="openBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
     <div class="best" id="bestLabel"></div>
     <button class="linkbtn" id="changeNick">החלפת כינוי והוראות</button>
-  </div>
-</section>
-
-<!-- BOT LEVEL -->
-<section id="botMenu" class="screen">
-  <div class="panel">
-    <h2 style="margin:0 0 6px">🤖 נגד המחשב</h2>
-    <p class="sub" style="margin-bottom:12px">שניכם רואים את אותם שני קלפים. מי שמוצא ראשון את הסמל המשותף – מקבל נקודה. הראשון ל-15 מנצח.</p>
-    <button class="btn easy" data-level="0">😊 קל<small>המחשב איטי וטועה לפעמים</small></button>
-    <button class="btn mid" data-level="1">😎 בינוני<small>מהיר למדי</small></button>
-    <button class="btn hard" data-level="2">🔥 קשה<small>תצטרכו להיות זריזים מאוד</small></button>
-    <button class="btn c" data-home>🏠 חזרה</button>
   </div>
 </section>
 
@@ -265,28 +233,6 @@
   <div class="board">
     <div class="card c1" id="soloA"></div>
     <div class="card c2" id="soloB"></div>
-  </div>
-</section>
-
-<!-- DUO -->
-<section id="duo" class="screen">
-  <div class="hud">
-    <div class="pill" style="color:var(--p1)" id="duoS1">שחקן 1: 0</div>
-    <button class="iconbtn" data-home title="תפריט">🏠</button>
-    <div class="pill" style="color:var(--p2)" id="duoS2">שחקן 2: 0</div>
-  </div>
-  <div class="board">
-    <div class="pwrap">
-      <div class="ptag p1">שחקן 1</div>
-      <div class="card c1" id="duo1"></div>
-    </div>
-    <div class="pwrap mid">
-      <div class="card c2" id="duoC"></div>
-    </div>
-    <div class="pwrap top">
-      <div class="ptag p2">שחקן 2</div>
-      <div class="card c3" id="duo2"></div>
-    </div>
   </div>
 </section>
 
@@ -609,74 +555,7 @@
     show("end");
   }
 
-  /* ================= Two players ================= */
-  const WIN = 15;
-  const duo = { s: [0, 0], cards: [null, null], center: null, locked: [false, false], running: false, busy: false };
-  const duoEls = () => [$("duo1"), $("duo2")];
-
-  function duoDeal(which){ // which: array of player indexes to redraw (plus center)
-    const keep = [0, 1].filter(p => !which.includes(p)).map(p => duo.cards[p]);
-    const fresh = drawDistinct(which.length + 1, keep);
-    duo.center = fresh.pop();
-    which.forEach((p, i) => duo.cards[p] = fresh[i]);
-    renderCard($("duoC"), duo.center, () => {}); // center is reference only
-    which.forEach(p => renderCard(duoEls()[p], duo.cards[p], s => duoPick(p, s)));
-    $("duoC").querySelectorAll(".sym").forEach(s => s.style.cursor = "default");
-  }
-  function duoPick(p, sym){
-    if (!duo.running || duo.locked[p] || duo.busy) return;
-    ac();
-    const target = common(DECK[duo.cards[p]], DECK[duo.center]);
-    const cardEl = duoEls()[p];
-    if (sym === target){
-      duo.busy = true;
-      duo.s[p]++;
-      updateDuoScore();
-      sfx.ok();
-      cardEl.querySelectorAll(`.sym[data-sym="${sym}"]`).forEach(s => s.classList.add("hit"));
-      $("duoC").querySelectorAll(`.sym[data-sym="${sym}"]`).forEach(s => s.classList.add("hit"));
-      flashOk(cardEl); flashOk($("duoC"));
-      toast(p === 0 ? "+1 לשחקן 1!" : "+1 לשחקן 2!", p === 0 ? "#ffd8b0" : "#b8fff7");
-      if (duo.s[p] >= WIN){ timers.push(setTimeout(() => endDuo(p), 450)); return; }
-      timers.push(setTimeout(() => { duo.busy = false; duoDeal([p]); }, 300));
-    } else {
-      sfx.bad();
-      duo.locked[p] = true;
-      shake(cardEl); cardEl.classList.add("locked");
-      timers.push(setTimeout(() => { duo.locked[p] = false; cardEl.classList.remove("locked"); }, 1200));
-    }
-  }
-  function updateDuoScore(){
-    $("duoS1").textContent = `שחקן 1: ${duo.s[0]}`;
-    $("duoS2").textContent = `שחקן 2: ${duo.s[1]}`;
-  }
-  function applyFlip(){
-    // On portrait layouts the top player's card is rotated toward them
-    const portrait = innerWidth <= innerHeight;
-    $("duo2").classList.toggle("flip", portrait);
-  }
-  function startDuo(){
-    clearTimers(); mode = "duo";
-    Object.assign(duo, { s: [0, 0], cards: [null, null], center: null, locked: [false, false], running: true, busy: false });
-    duoEls().forEach(c => c.classList.remove("locked","shake"));
-    updateDuoScore();
-    show("duo");
-    applyFlip();
-    duoDeal([0, 1]);
-  }
-  function endDuo(p){
-    duo.running = false; clearTimers();
-    $("endIcon").textContent = "🏆";
-    $("endTitle").textContent = "המנצח הוא...";
-    $("endBig").textContent = `שחקן ${p + 1}!`;
-    $("endBig").style.color = p === 0 ? "var(--p1)" : "var(--p2)";
-    $("endSub").textContent = `תוצאה סופית: ${duo.s[0]} – ${duo.s[1]}`;
-    $("saveStatus").textContent = "";
-    $("endBoard").hidden = true;
-    confetti(); sfx.win();
-    show("end");
-  }
-
+  const WIN = 15; // points needed to win against the computer or online
   /* ================= Race: two players, same two cards ================= */
   // Used by "vs computer" and "online". Both players see the same pair of
   // cards; whoever taps the shared symbol first gets the point.
@@ -737,18 +616,13 @@
   }
 
   /* ---------- vs computer ---------- */
-  // Per level: how long the computer needs to find the symbol (ms), and the
-  // chance that it "taps" a wrong symbol first and pays the 1.2 s penalty.
-  const LEVELS = [
-    { name: "קל",    min: 4200, max: 7500, miss: .25 },
-    { name: "בינוני", min: 2600, max: 4600, miss: .12 },
-    { name: "קשה",   min: 1500, max: 2900, miss: .05 }
-  ];
-  let level = 1;
+  // Medium difficulty: how long the computer needs to find the symbol (ms),
+  // and the chance that it "taps" a wrong symbol first and pays the 1.2 s penalty.
+  const BOT = { min: 2600, max: 4600, miss: .12 };
   function botRound(){
     const [a, b] = drawDistinct(2);
     raceShow(a, b);
-    const L = LEVELS[level];
+    const L = BOT;
     let t = L.min + Math.random() * (L.max - L.min);
     const missed = Math.random() < L.miss;
     if (missed){
@@ -773,12 +647,11 @@
   }
   function raceNext(){
     clearTimers();
-    if (race.me >= WIN) return timers.push(setTimeout(() => raceEnd(true, "ניצחת את המחשב!", `רמת קושי: ${LEVELS[level].name}`), 500));
-    if (race.opp >= WIN) return timers.push(setTimeout(() => raceEnd(false, "המחשב ניצח הפעם", "נסו שוב – או רמה קלה יותר"), 500));
+    if (race.me >= WIN) return timers.push(setTimeout(() => raceEnd(true, "ניצחת את המחשב!", ""), 500));
+    if (race.opp >= WIN) return timers.push(setTimeout(() => raceEnd(false, "המחשב ניצח הפעם", "נסו שוב!"), 500));
     timers.push(setTimeout(botRound, 650));
   }
-  function startBot(l){
-    level = l;
+  function startBot(){
     raceStart("bot", "🤖 המחשב");
     botRound();
   }
@@ -924,8 +797,7 @@
   function openLobby(){ lobbyReset(); $("joinCode").value = ""; show("lobby"); }
 
   /* ================= Wiring ================= */
-  $("openBot").onclick = () => { ac(); show("botMenu"); };
-  document.querySelectorAll("[data-level]").forEach(b => b.onclick = () => { ac(); startBot(+b.dataset.level); });
+  $("openBot").onclick = () => { ac(); startBot(); };
   $("openOnline").onclick = () => { ac(); openLobby(); };
   $("createRoom").onclick = createRoom;
   $("joinCode").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
@@ -937,16 +809,14 @@
   $("lobbyBack").onclick = () => { leaveRoom(); goMenu(); };
   $("raceHome").onclick = () => { if (mode === "online") leaveRoom(); clearTimers(); race.running = false; mode = null; goMenu(); };
   $("startSolo").onclick = () => { ac(); $("endBig").style.color = ""; startSolo(); };
-  $("startDuo").onclick = () => { ac(); startDuo(); };
   $("againBtn").onclick = () => {
     $("endBig").style.color = "";
-    if (mode === "duo") startDuo();
-    else if (mode === "bot") startBot(level);
+    if (mode === "bot") startBot();
     else if (mode === "online"){ mode = null; openLobby(); }
     else startSolo();
   };
   document.querySelectorAll("[data-home]").forEach(b => b.onclick = () => {
-    clearTimers(); solo.running = false; duo.running = false; race.running = false;
+    clearTimers(); solo.running = false; race.running = false;
     if (room.code) leaveRoom();
     mode = null;
     $("endBig").style.color = "";
@@ -979,7 +849,6 @@
   $("openBoard").onclick = showBoard;
   $("endBoard").onclick = showBoard;
 
-  addEventListener("resize", () => { if (mode === "duo") applyFlip(); });
 })();
 </script>
 </body>
