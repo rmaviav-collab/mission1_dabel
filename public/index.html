@@ -59,7 +59,12 @@
   .lb .rank{width:30px;text-align:center;font-weight:800}
   .lb .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lb .pts{font-weight:800}
-  .panel{max-height:calc(100vh - 32px);overflow:auto}
+  .panel{max-height:calc(100vh - 32px);overflow:auto;position:relative}
+  .back{position:absolute;top:14px;right:14px;border:0;background:#f1edff;color:#4b2a7a;border-radius:999px;
+    padding:8px 14px;min-height:40px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .back:hover{background:#e4dcff}
+  .back:focus-visible{outline:3px solid #6a5cff;outline-offset:2px}
+  .panel:has(> .back){padding-top:58px}
   .btn:disabled{opacity:.6;cursor:wait}
   .btn.d{background:linear-gradient(90deg,#7b2ff7,#c13cff)}
   .btn.e{background:linear-gradient(90deg,#00a6fb,#0582ca)}
@@ -188,6 +193,7 @@
 <!-- WELCOME -->
 <section id="welcome" class="screen">
   <div class="panel">
+    <button class="back" data-back="welcome">→ חזרה</button>
     <h1>דאבל!</h1>
     <p class="sub">מצאו את הסמל המשותף – מהר!</p>
     <p class="howto">בין כל שני קלפים מסתתר <b>סמל אחד משותף</b>, המטרה שלכם היא למצוא כמה שיותר סמלים כאלה ולצבור כמה שיותר נקודות. בהצלחה!</p>
@@ -204,10 +210,10 @@
 <!-- LEADERBOARD -->
 <section id="board" class="screen">
   <div class="panel">
+    <button class="back" data-back="board">→ חזרה לתפריט</button>
     <h2 style="margin:0 0 6px">🏆 לוח המובילים</h2>
     <div class="status" id="lbStatus"></div>
     <ol class="lb" id="lbList"></ol>
-    <button class="btn c" data-home>🏠 לתפריט הראשי</button>
   </div>
 </section>
 
@@ -228,6 +234,7 @@
 <!-- ONLINE LOBBY -->
 <section id="lobby" class="screen">
   <div class="panel">
+    <button class="back" data-back="lobby">→ חזרה לתפריט</button>
     <h2 style="margin:0 0 6px">🌐 משחק אונליין</h2>
     <div id="lobbyMain">
       <p class="sub" style="margin-bottom:10px">אחד יוצר חדר ושולח את הקוד, השני מצטרף איתו. לכל אחד ערימה של 12 קלפים – מי שמסיים ראשון מנצח.</p>
@@ -249,7 +256,6 @@
       </div>
     </div>
     <div class="err" id="lobbyErr" style="text-align:center"></div>
-    <button class="btn c" id="lobbyBack">🏠 חזרה</button>
   </div>
 </section>
 
@@ -941,7 +947,14 @@
     try { await navigator.clipboard.writeText(room.code); toast("הקוד הועתק", "#fff"); }
     catch { toast(room.code, "#fff"); }
   };
-  $("lobbyBack").onclick = () => { clearTimeout(lobbyTimer); leaveRoom(); goMenu(); };
+  // "Back": the leaderboard and the online lobby go straight to the menu;
+  // the welcome screen goes to the menu if a nickname is already chosen.
+  const BACK = {
+    welcome: () => nick ? goMenu() : show("splash"),
+    lobby: () => { clearTimeout(lobbyTimer); leaveRoom(); goMenu(); },
+    board: () => goMenu()
+  };
+  document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => BACK[b.dataset.back]());
   $("playBotInstead").onclick = () => { clearTimeout(lobbyTimer); leaveRoom(); ac(); startBot(); };
   $("raceHome").onclick = () => { if (mode === "online") leaveRoom(); clearTimers(); race.running = false; mode = null; goMenu(); };
   $("startSolo").onclick = () => { ac(); $("endBig").style.color = ""; startSolo(); };
