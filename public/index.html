@@ -210,33 +210,33 @@
     return pool.slice(0, k);
   }
 
-  /* ================= Symbol layout (random, non‑overlapping) ================= */
+  /* ================= Symbol layout (even spread, varied size and rotation) ================= */
   function layout(count){
-    // coordinates in % of card (center 50,50), radius of usable circle ~ 44
-    for (let attempt = 0; attempt < 400; attempt++){
-      const items = [];
-      let ok = true;
-      const sizes = shuffle(Array.from({length: count}, (_, i) => 15 + (i / (count - 1)) * 12 + Math.random() * 2)); // radii 13..26 (diameter %)
-      for (const d of sizes){
-        const r = d / 2;
-        let placed = false;
-        for (let t = 0; t < 250 && !placed; t++){
-          const ang = Math.random() * Math.PI * 2;
-          const dist = Math.sqrt(Math.random()) * (44 - r);
-          const x = 50 + Math.cos(ang) * dist, y = 50 + Math.sin(ang) * dist;
-          if (items.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + 1)){
-            items.push({x, y, r}); placed = true;
-          }
-        }
-        if (!placed){ ok = false; break; }
+    // Even spread: one symbol near the centre and the rest on a ring around it,
+    // spaced at equal angles. Small random jitter keeps it lively; sizes and
+    // rotations still vary. Coordinates are % of the card (centre = 50,50).
+    const ring = count - 1, step = Math.PI * 2 / ring;
+    for (let attempt = 0; attempt < 200; attempt++){
+      const offset = Math.random() * step;
+      const items = [{
+        x: 50 + (Math.random() - .5) * 4, y: 50 + (Math.random() - .5) * 4,
+        r: (20 + Math.random() * 6) / 2
+      }];
+      for (let i = 0; i < ring; i++){
+        const d = 16 + Math.random() * 9;              // diameter 16..25 %
+        const a = offset + i * step + (Math.random() - .5) * step * .18;
+        const dist = 31 + (Math.random() - .5) * 4;
+        items.push({x: 50 + Math.cos(a) * dist, y: 50 + Math.sin(a) * dist, r: d / 2});
       }
-      if (ok) return items;
+      const fits = items.every((o, i) =>
+        Math.hypot(o.x - 50, o.y - 50) + o.r <= 46 &&
+        items.every((q, j) => j <= i || Math.hypot(o.x - q.x, o.y - q.y) > o.r + q.r + .5));
+      if (fits) return items;
     }
-    // fallback: ring layout
     return Array.from({length: count}, (_, i) => {
       if (i === 0) return {x: 50, y: 50, r: 11};
-      const a = (i / (count - 1)) * Math.PI * 2;
-      return {x: 50 + Math.cos(a) * 30, y: 50 + Math.sin(a) * 30, r: 9};
+      const a = (i - 1) * step;
+      return {x: 50 + Math.cos(a) * 31, y: 50 + Math.sin(a) * 31, r: 9.5};
     });
   }
 
