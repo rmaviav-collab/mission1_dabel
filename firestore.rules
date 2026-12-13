@@ -34,6 +34,78 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Online games: rooms/{code}, a 5-character room code.
+    // Holds the two anonymous ids, their nicknames, the scores and a seed
+    // that decides which cards appear in each round.
+    match /rooms/{code} {
+      function signedIn() { return request.auth != null; }
+      function me() { return request.auth.uid; }
+      function okNick(n) { return n is string && n.size() >= 2 && n.size() <= 16; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      // Signed-in players can look up a room by its code.
+      allow read: if signedIn();
+
+      // Create: the creator is the host, nobody has joined, everything at zero.
+      allow create: if signedIn()
+        && code.matches('^[A-Z2-9]{5}$')
+        && request.resource.data.keys().hasOnly(['host','hostNick','guest','guestNick','status','round',
+                                                 'hostScore','guestScore','winner','leftBy','seed','createdAt'])
+        && request.resource.data.keys().hasAll(['host','hostNick','guest','guestNick','status','round',
+                                                'hostScore','guestScore','winner','leftBy','seed','createdAt'])
+        && request.resource.data.host == me()
+        && okNick(request.resource.data.hostNick)
+        && request.resource.data.guest == null
+        && request.resource.data.guestNick == null
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.round == 0
+        && request.resource.data.hostScore == 0
+        && request.resource.data.guestScore == 0
+        && request.resource.data.winner == null
+        && request.resource.data.leftBy == null
+        && request.resource.data.seed is int
+        && request.resource.data.createdAt == request.time;
+
+      // Join: a second, different player takes the free seat and the game starts.
+      function isJoin() {
+        return resource.data.status == 'waiting'
+          && resource.data.guest == null
+          && me() != resource.data.host
+          && changed().hasOnly(['guest','guestNick','status'])
+          && request.resource.data.guest == me()
+          && okNick(request.resource.data.guestNick)
+          && request.resource.data.status == 'playing';
+      }
+
+      // Point: a player in the room adds exactly 1 to their own score and
+      // moves to the next round. Reaching 15 ends the game with them as winner.
+      function isPoint() {
+        let o = resource.data;
+        let d = request.resource.data;
+        let hostScored = me() == o.host && d.hostScore == o.hostScore + 1 && d.guestScore == o.guestScore;
+        let guestScored = me() == o.guest && d.guestScore == o.guestScore + 1 && d.hostScore == o.hostScore;
+        let myScore = hostScored ? d.hostScore : d.guestScore;
+        return o.status == 'playing'
+          && changed().hasOnly(['round','hostScore','guestScore','status','winner'])
+          && d.round == o.round + 1
+          && (hostScored || guestScored)
+          && ((myScore < 15 && d.status == 'playing' && d.winner == null)
+              || (myScore == 15 && d.status == 'done' && d.winner == me()));
+      }
+
+      // Leave: a player in the room ends it.
+      function isLeave() {
+        return (me() == resource.data.host || me() == resource.data.guest)
+          && resource.data.status in ['waiting', 'playing']
+          && changed().hasOnly(['status','leftBy'])
+          && request.resource.data.status == 'left'
+          && request.resource.data.leftBy == me();
+      }
+
+      allow update: if signedIn() && (isJoin() || isPoint() || isLeave());
+      allow delete: if false;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

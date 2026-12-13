@@ -1,6 +1,6 @@
 import {initializeTestEnvironment, assertSucceeds, assertFails} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'fs';
-import {doc, setDoc, getDoc, getDocs, collection, deleteDoc, serverTimestamp, query, orderBy, limit} from 'firebase/firestore';
+import {doc, setDoc, getDoc, getDocs, updateDoc, collection, deleteDoc, serverTimestamp, query, orderBy, limit} from 'firebase/firestore';
 const env = await initializeTestEnvironment({projectId:'demo-double', firestore:{rules:readFileSync(new URL('../firestore.rules', import.meta.url),'utf8'),host:'127.0.0.1',port:8080}});
 const me = env.authenticatedContext('u1').firestore(), other = env.authenticatedContext('u2').firestore(), anon = env.unauthenticatedContext().firestore();
 // Checks the Firestore Security Rules against the local emulator.
@@ -20,4 +20,36 @@ await t('client time denied', assertFails(setDoc(doc(other,'leaderboard','u2'),{
 await t('public read', assertSucceeds(getDocs(query(collection(anon,'leaderboard'),orderBy('score','desc'),limit(10)))));
 await t('delete denied', assertFails(deleteDoc(doc(me,'leaderboard','u1'))));
 await t('other collection denied', assertFails(setDoc(doc(me,'users','u1'),{a:1})));
+// ---------- rooms (online games) ----------
+const third = env.authenticatedContext('u3').firestore();
+const room = c => doc(c,'rooms','ABC23');
+const newRoom = (extra={}) => ({host:'u1',hostNick:'נועה',guest:null,guestNick:null,status:'waiting',round:0,
+  hostScore:0,guestScore:0,winner:null,leftBy:null,seed:12345,createdAt:ts,...extra});
+await t('room: create', assertSucceeds(setDoc(room(me),newRoom())));
+await t('room: bad code denied', assertFails(setDoc(doc(me,'rooms','abc'),newRoom())));
+await t('room: create as someone else denied', assertFails(setDoc(doc(other,'rooms','XYZ23'),newRoom())));
+await t('room: create with score denied', assertFails(setDoc(doc(me,'rooms','XYZ24'),newRoom({hostScore:5}))));
+await t('room: signed-out read denied', assertFails(getDoc(room(anon))));
+await t('room: point before start denied', assertFails(updateDoc(room(me),{round:1,hostScore:1})));
+await t('room: host joins own room denied', assertFails(updateDoc(room(me),{guest:'u1',guestNick:'xx',status:'playing'})));
+await t('room: join', assertSucceeds(updateDoc(room(other),{guest:'u2',guestNick:'דנה',status:'playing'})));
+await t('room: third player join denied', assertFails(updateDoc(room(third),{guest:'u3',guestNick:'zz',status:'playing'})));
+await t('room: host point', assertSucceeds(updateDoc(room(me),{round:1,hostScore:1})));
+await t('room: guest point', assertSucceeds(updateDoc(room(other),{round:2,guestScore:1})));
+await t('room: +2 points denied', assertFails(updateDoc(room(me),{round:3,hostScore:3})));
+await t('room: point for the other player denied', assertFails(updateDoc(room(me),{round:3,guestScore:2})));
+await t('room: same round twice denied', assertFails(updateDoc(room(me),{round:2,hostScore:2})));
+await t('room: outsider point denied', assertFails(updateDoc(room(third),{round:3,hostScore:2})));
+await t('room: change seed denied', assertFails(updateDoc(room(me),{round:3,hostScore:2,seed:1})));
+await t('room: fake win denied', assertFails(updateDoc(room(me),{round:3,hostScore:2,status:'done',winner:'u1'})));
+await env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(),'rooms','ABC23'),{round:30,hostScore:14,guestScore:14}));
+await t('room: 15th point without ending denied', assertFails(updateDoc(room(me),{round:31,hostScore:15})));
+await t('room: winning point', assertSucceeds(updateDoc(room(me),{round:31,hostScore:15,status:'done',winner:'u1'})));
+await t('room: point after end denied', assertFails(updateDoc(room(other),{round:32,guestScore:15})));
+await t('room: leave after end denied', assertFails(updateDoc(room(other),{status:'left',leftBy:'u2'})));
+await t('room: delete denied', assertFails(deleteDoc(room(me))));
+await setDoc(doc(me,'rooms','LEFT2'),newRoom());
+await t('room: outsider leave denied', assertFails(updateDoc(doc(third,'rooms','LEFT2'),{status:'left',leftBy:'u3'})));
+await t('room: host leave', assertSucceeds(updateDoc(doc(me,'rooms','LEFT2'),{status:'left',leftBy:'u1'})));
+await t('room: join after leave denied', assertFails(updateDoc(doc(other,'rooms','LEFT2'),{guest:'u2',guestNick:'דנה',status:'playing'})));
 console.log(ok.join('\n'));await env.cleanup();process.exit(ok.some(l=>l.startsWith('FAIL'))?1:0);
