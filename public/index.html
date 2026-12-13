@@ -32,6 +32,7 @@
   h1{margin:0 0 4px;font-size:clamp(40px,10vw,64px);letter-spacing:1px;
      background:linear-gradient(90deg,#ff5fa2,#6a5cff,#00b3a4);-webkit-background-clip:text;background-clip:text;color:transparent}
   .sub{margin:0 0 24px;opacity:.75;font-size:17px}
+  .minilogo{display:block;width:clamp(96px,22vh,128px);height:auto;margin:0 auto 8px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))}
   .btn{
     display:block;width:100%;border:0;border-radius:18px;padding:16px 18px;margin:12px 0;font:inherit;font-size:20px;font-weight:700;
     color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .08s, box-shadow .08s;
@@ -194,7 +195,7 @@
 <section id="welcome" class="screen">
   <div class="panel">
     <button class="back" data-back="welcome">→ חזרה</button>
-    <h1>דאבל!</h1>
+    <img class="minilogo" src="logo.svg" alt="דאבל!" width="128" height="128">
     <p class="sub">מצאו את הסמל המשותף – מהר!</p>
     <p class="howto">בין כל שני קלפים מסתתר <b>סמל אחד משותף</b>, המטרה שלכם היא למצוא כמה שיותר סמלים כאלה ולצבור כמה שיותר נקודות. בהצלחה!</p>
     <form id="nickForm" novalidate>
@@ -220,7 +221,7 @@
 <!-- MENU -->
 <section id="menu" class="screen">
   <div class="panel">
-    <h1>דאבל!</h1>
+    <img class="minilogo" src="logo.svg" alt="דאבל!" width="128" height="128">
     <p class="hello" id="hello">אז איך תרצו לשחק?</p>
     <button class="btn a" id="startSolo">⏱️ שחקן יחיד<small>כמה התאמות תמצאו ב-60 שניות?</small></button>
     <button class="btn d" id="openBot">🤖 נגד שחקן ממוחשב<small>מי מסיים ראשון את הערימה?</small></button>
