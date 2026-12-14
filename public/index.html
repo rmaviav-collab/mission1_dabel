@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דאבל – מצאו את הזוג!</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#6a5cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="דאבל">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="משחק דאבל (Spot It) בעברית: מוצאים את הסמל המשותף בין שני קלפים עגולים מלאים באימוג׳ים. מסך פתיחה עם הוראות ובחירת כינוי, שחקן יחיד מול שעון של 60 שניות עם לוח מובילים, משחק נגד המחשב, ומשחק אונליין בין שני מכשירים עם קוד חדר. עיצוב צבעוני עם צלילים ואנימציות.">
 <style>
   :root{
@@ -12,6 +19,7 @@
     --p1:#ff7a00; --p2:#00b3a4; --ok:#2ecc71; --bad:#ff3b5c;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
   html,body{margin:0;height:100%}
   body{
     font-family:"Rubik","Segoe UI","Arial Hebrew",Arial,sans-serif;
@@ -228,6 +236,7 @@
     <button class="btn d" id="openBot">🤖 נגד שחקן ממוחשב<small>מי מסיים ראשון את הערימה?</small></button>
     <button class="btn e" id="openOnline">🌐 שני שחקנים – אונליין<small>כל אחד מהמכשיר שלו, עם קוד חדר</small></button>
     <button class="btn b" id="openBoard" style="background:linear-gradient(90deg,#ffb703,#fb5607)">🏆 לוח המובילים</button>
+    <button class="btn c" id="installApp" hidden>📲 התקנת המשחק במכשיר</button>
     <div class="best" id="bestLabel"></div>
   </div>
 </section>
@@ -1018,6 +1027,21 @@
   $("endBoard").onclick = showBoard;
 
 })();
+
+  // Install button: shown only when the browser offers installation
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; document.getElementById("installApp").hidden = false; });
+  window.addEventListener("appinstalled", () => { installEvt = null; document.getElementById("installApp").hidden = true; });
+  document.getElementById("installApp").onclick = async () => {
+    if (!installEvt) return;
+    installEvt.prompt(); await installEvt.userChoice.catch(() => {});
+    installEvt = null; document.getElementById("installApp").hidden = true;
+  };
+
+  // Installable app: register the service worker (only on real hosting, not file:// or a sandbox)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 </script>
 </body>
 </html>
